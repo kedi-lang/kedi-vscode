@@ -452,6 +452,53 @@ it as structured. An untyped or `str` capture remains a text (`invoke`) call.
 Raw invoke prompts cannot contain output fields such as `[capital]`; use `>>` when you
 want the model to fill named fields inside a template.
 
+### Streams
+
+A `Stream[Commentary]` capture streams what the agent says while it works, before its final
+answer:
+
+```kedi
+[answer: Stream[Commentary]] << Inspect the parser and report what breaks.
+> show: `answer`
+= <answer>
+```
+
+A stream is a capture like any other: a promise of the call's value. Its value is the final
+answer, a `str`, exactly what `[answer] << ...` returns. `<answer>`, Python (`` `answer` ``
+in an expression) and every other ordinary read wait for that value. Two readers take the
+chunks instead, as they arrive:
+
+- ``> show: `answer` `` prints each chunk as it arrives and continues when the call ends. It
+  shows the commentary only; read the value with `<answer>`.
+- ``> loop [piece]: `answer`: `` runs once per chunk, in arrival order. `piece` is a
+  `Commentary`: `<piece>` and `str(piece)` give its text, as does `piece.text`.
+
+Each chunk is a completed message the agent said before a tool call: the same commentary
+that [Agent Stream Events](#agent-stream-events) publish. Provider deltas and hidden reasoning
+never stream, a subagent's commentary is its own, and the final answer comes only as the
+value. Every reader sees every chunk from the first, so the stream can be shown and looped
+over any number of times, also after its call has ended.
+
+The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
+its model requests as for any call, its usage is reported when it ends, and hooks see the
+value. Once the
+first chunk has arrived, Kedi never restarts the call, since readers have already seen that
+chunk. Recovery inside the agent's run still applies: an adapter's request retries and
+fallback models retry only the failing model request, so no chunk repeats. A failure the run
+does not recover from ends the stream. Its error is raised when a `> loop` over the stream
+has read the chunks before it, and when the value is read.
+
+A stream needs an adapter that publishes its commentary (the `stream_events` capability:
+Pydantic AI, LangChain, the Claude Agent SDK, Codex, ACP and A2A, and JSON-RPC bridges that
+negotiate `events`). Any other adapter fails before the call, and the editor reports it.
+With `KEDI_PARALLEL=0`, calls run one at a time, so a stream's chunks are read after its call
+has ended. An input in the Kedi REPL waits for its calls before it ends, so write a stream and
+its `> show:` in one input. Kedi Notebook shows a cell's output when the cell finishes.
+
+`Stream[Commentary]` is, for now, the only stream, and only a raw capture streams: a template
+field, a procedure return or a nested type (`list[Stream[Commentary]]`) cannot, and Kedi and
+the editor refuse them.
+
 ### Substitutions (R-values)
 
 Substitutions insert text into templates using `<...>`:
@@ -1122,6 +1169,9 @@ strings, generators, ranges, and custom iterables preserve their native
 iteration behavior. If the iterator exposes `close()`, Kedi calls it when
 traversal finishes or exits early because the loop body failed.
 
+A header that names a stream (``> loop [piece]: `answer`: ``) runs once per
+chunk, as each one arrives (see [Streams](#streams)).
+
 The binder receives each yielded value without coercion. Every iteration owns
 a fresh child scope containing its binder and body-local Kedi declarations.
 That scope is discarded after the iteration unless an attached map stage still
@@ -1463,7 +1513,9 @@ rules apply to rendered call arguments, typed string returns, and model prompts.
 ```
 
 Show is an executable statement, not an inherited setting. Bare text is
-literal; substitutions and inline Python use their normal semantics. New
+literal; substitutions and inline Python use their normal semantics. A sole
+backtick naming a stream (``> show: `answer` ``) prints its chunks as they
+arrive instead (see [Streams](#streams)). New
 output captures are rejected. Show does not implicitly call a model, although
 reading an existing pending capture resolves its computation. Output is not
 automatically added to model history. Python `print` remains available.
@@ -2016,7 +2068,7 @@ This language rename does not change the Python `system=` configuration API.
   `native_approvals`, `native_approval_handler`, `subagents`,
   `background_subagents`, `artifacts`, `native_artifacts`,
   `stateful_history`, `history_replay`, `history_processing`, `native_compaction`,
-  `stream_events`, `request_budget`, `tool_attempt_budget`, `hooks`, and:
+  `request_budget`, `tool_attempt_budget`, `hooks`, and:
 
   | Requirement | Meaning | Adapters that provide it |
   |---|---|---|
@@ -2027,6 +2079,7 @@ This language rename does not change the Python `system=` configuration API.
   | `media_input` | images, audio, video and documents in the prompt | Pydantic AI, LangChain; images and PDFs on Claude, images on Codex; ACP and A2A by what the remote agent advertises |
   | `image_output` | `[img: Image] << ...` returns an image | Pydantic AI, LangChain (image models) |
   | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models), LangChain (audio models) |
+  | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
@@ -4669,6 +4722,9 @@ The public event contract is:
   concurrent child runs can be rendered independently;
 - sink failures are isolated from model execution, and a slow sink cannot
   block provider or SDK reader threads indefinitely.
+
+In a program, `[answer: Stream[Commentary]] << ...` brings a call's commentary
+into the language (see [Streams](#streams)).
 
 Stream support is capability-driven. Pydantic AI, LangChain, Claude Agent SDK,
 Codex App Server, and ACP currently expose semantic events. WebGPU does
