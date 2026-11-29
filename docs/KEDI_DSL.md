@@ -380,17 +380,17 @@ model class that serves it on each framework adapter:
     kedi-fal==0.1.0
   models:
     fal:
-      pydantic: kedi_fal:FalImageModel
+      pydantic: kedi_fal:FalModel
       langchain: kedi_fal:ChatFal
 ```
 
 A module that imports the package then selects its models with `> model:`. The text after the
-first slash is the package's own model name, unchanged:
+first slash is passed to the package's class unchanged:
 
 ```kedi
 > import: fal
 > adapter: pydantic
-> model: fal/fal-ai/flux/schnell
+> model: fal/flux/schnell
 [img: Image] << Draw a cat.
 ```
 
@@ -797,6 +797,9 @@ and binds an `Audio` (WAV): reference it, `save()` it or play it in Kedi Noteboo
 `transcript` holds what the model said, when the model reports it. With Pydantic AI the model must
 be a realtime model (`google:gemini-3.1-flash-live-preview`, `openai:gpt-realtime`): Kedi opens a
 one-shot realtime session, sends the prompt, keeps the reply's speech and closes the session.
+A request model whose class sets `kedi_speech = True` (a package's text-to-speech model, such as
+`> model: fal/kokoro/american-english` after `> import: fal`) speaks through one ordinary request
+instead, answering with an audio file part.
 With LangChain, an audio chat model: a Gemini TTS model (`gemini-2.5-flash-preview-tts`), which
 reads the prompt aloud and so gets no instructions, or an OpenAI audio model (`gpt-audio`).
 `voice` in `> settings:` picks the voice (Kore on Gemini, alloy on OpenAI; on LangChain, a chat
@@ -2122,7 +2125,7 @@ This language rename does not change the Python `system=` configuration API.
   | `subagent_interrupt` | a parent interrupts a running subagent | Pydantic AI, LangChain, Claude, Codex; ACP and A2A depend on the agent |
   | `media_input` | images, audio, video and documents in the prompt | Pydantic AI, LangChain; images and PDFs on Claude, images on Codex; ACP and A2A by what the remote agent advertises |
   | `image_output` | `[img: Image] << ...` returns an image | Pydantic AI, LangChain (image models) |
-  | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models), LangChain (audio models) |
+  | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models and models that set `kedi_speech`), LangChain (audio models) |
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
