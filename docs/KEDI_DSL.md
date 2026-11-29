@@ -368,6 +368,49 @@ A module that imports the package then selects it like a built-in adapter:
 - Package adapters come from installed packages (`kedi install`, `kedi add`). A sibling or
   bundled module of the same name takes precedence over the package and exposes none.
 
+#### Package Models
+
+A package can publish models under a prefix of its own. `models:` names each prefix and the
+model class that serves it on each framework adapter:
+
+```kedi
+> package: fal:
+  version: 0.1.0
+  python_dependencies:
+    kedi-fal==0.1.0
+  models:
+    fal:
+      pydantic: kedi_fal:FalImageModel
+      langchain: kedi_fal:ChatFal
+```
+
+A module that imports the package then selects its models with `> model:`. The text after the
+first slash is the package's own model name, unchanged:
+
+```kedi
+> import: fal
+> adapter: pydantic
+> model: fal/fal-ai/flux/schnell
+[img: Image] << Draw a cat.
+```
+
+- The keys are the framework adapters `pydantic` and `langchain`. Each names a Python class as
+  `module:Class`: a Pydantic AI `Model` or a LangChain chat model, built with
+  `Class(model=<name>)` when a program selects it. Its module comes from the interpreter running
+  Kedi, usually through `python_dependencies`, and is imported only then.
+- An adapter the package names no class for is refused before any request, with the adapters
+  its models run on. An agent harness (`> agent:`) runs none.
+- A prefix follows the package name rules and cannot be Kedi's own (`codex`, `typesafe`, `laya`)
+  or a provider Pydantic AI or LangChain resolves (`openai`, `google`, `anthropic`,
+  `openrouter`, and the rest).
+- `> settings:` names the class does not declare are refused before the request
+  ([Publishing models](https://kedi-lang.github.io/kedi-docs/adapter-development/publishing-models/)).
+- A package model cannot be a `> fallback:`.
+- Scoping follows package adapters: the prefix is selectable only in a module that imports the
+  package; a procedure or profile written there keeps its model wherever it is called; two
+  imported packages declaring one prefix fail at import, naming both. Inside that module, the
+  package's prefix wins over a framework provider of the same name.
+
 `KEDI_HOME`, when set, must be an absolute path. Kedi rejects a relative override so a program cannot switch registries merely because it changes its working directory.
 
 > [!WARNING]
