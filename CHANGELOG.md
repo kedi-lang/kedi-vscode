@@ -2,6 +2,12 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.1] - 2026-11-29
+
+### Changed
+
+- The Marketplace listing is named Kedi Programming Language.
+
 ## [3.3.0] - 2026-11-29
 
 ### Added
