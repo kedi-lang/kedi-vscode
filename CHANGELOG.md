@@ -2,6 +2,13 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.2] - 2026-11-29
+
+### Changed
+
+- The Marketplace icon is the Kedi logo on a white tile, and `.kedi` files get a
+  logo icon drawn for light and dark themes.
+
 ## [3.3.1] - 2026-11-29
 
 ### Changed
