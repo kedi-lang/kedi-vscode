@@ -70,5 +70,8 @@ smoke test does not publish anything or touch the default editor environment.
 2. Update `CHANGELOG.md` and the version in `package.json`.
 3. `npx vsce package`, then install the VSIX and run the editor integration
    test against its installed directory.
-4. Publish the same VSIX to the Visual Studio Marketplace (`npx vsce publish
-   --packagePath <vsix>`) and Open VSX (`npx ovsx publish <vsix>`).
+4. Push a `v<version>` tag matching `package.json`. The Publish workflow
+   (`.github/workflows/publish.yml`) tests the extension and publishes it to the
+   Visual Studio Marketplace through trusted publishing: the `kedi-lang`
+   publisher trusts that workflow, so no token is stored. Open VSX takes a
+   token of its own: `npx ovsx publish <vsix>`.

@@ -2,7 +2,7 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
-## [3.3.0] - Unreleased
+## [3.3.0] - 2026-11-29
 
 ### Added
 
