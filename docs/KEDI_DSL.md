@@ -492,8 +492,9 @@ A stream needs an adapter that publishes its commentary (the `stream_events` cap
 Pydantic AI, LangChain, the Claude Agent SDK, Codex, ACP and A2A, and JSON-RPC bridges that
 negotiate `events`). Any other adapter fails before the call, and the editor reports it.
 With `KEDI_PARALLEL=0`, calls run one at a time, so a stream's chunks are read after its call
-has ended. An input in the Kedi REPL waits for its calls before it ends, so write a stream and
-its `> show:` in one input. Kedi Notebook shows a cell's output when the cell finishes.
+has ended. An input in the Kedi REPL waits for its calls before it ends, so a stream shown in a
+later input replays its chunks; the REPL shows every call's commentary while it runs anyway
+(see Terminal REPL). Kedi Notebook shows a cell's output when the cell finishes.
 
 `Stream[Commentary]` is, for now, the only stream, and only a raw capture streams: a template
 field, a procedure return or a nested type (`list[Stream[Commentary]]`) cannot, and Kedi and
@@ -5142,6 +5143,12 @@ Type "help" for interactive help, ":show" to inspect a value, ":multiline" for a
 42
 +++
 ```
+
+While an input runs, the REPL shows what the agent says before each tool call, as it says it,
+on a line marked `·`. These lines are progress, not output: they go to standard error, dimmed in
+a color terminal, and a subagent's line starts with its name. They are the commentary that
+Agent Stream Events publish, so adapters without commentary show none. The final answer stays
+the program's own, and a stream shown with `> show:` prints its messages again as output.
 
 A header ending in `:`, an open delimiter, an open Python fence, or an explicit
 line continuation switches the next prompt to `... `. Tab inserts indentation
