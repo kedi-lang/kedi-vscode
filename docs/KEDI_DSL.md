@@ -5065,14 +5065,19 @@ types. Procedure, type, and profile definitions are rebuilt from the source
 stored in the snapshot. Fragment source digests and a document integrity hash
 are verified during load. Snapshot format and Kedi versions must match.
 
+An interactive session shares one conversation across its fragments, and a portable
+snapshot keeps it: the completed turns and the native history of Pydantic AI and
+LangChain lanes, so the restored session's next model call continues that
+conversation.
+
 Portable mode rejects the following state rather than silently dropping it:
 
 - arbitrary Python callables, classes, generators, file/socket handles,
   threads, locks, tasks, futures, and unknown object instances;
 - shared or cyclic mutable object graphs whose identity would be lost;
 - dynamic approval handlers, non-importable lifecycle hook handlers,
-  process-bound tool/profile bindings, active artifacts, conversation turns,
-  and adapter-native continuation state;
+  process-bound tool/profile bindings, active artifacts, artifact history, and
+  native continuation state of other adapters, such as a Codex thread;
 - imports of user modules and inline Python preludes, because rebuilding them
   would rerun module or Python initialization. Imports of Kedi's bundled
   modules (`filesystem`, `media`, `decisions`, ...) are allowed: they are part
