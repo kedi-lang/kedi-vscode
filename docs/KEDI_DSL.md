@@ -1996,6 +1996,10 @@ discovery follows the same visibility rules.
 Deferred load text may remain in history after instruction reset; reset is not
 history erasure or a security boundary.
 
+An imported capability or profile resolves its member values (instructions, MCP
+settings, conditions and `defer` expressions) in the module that defines it, as
+its tools do, so the module can keep the values it reads private.
+
 Procedures keep their definition-site configuration, including the absence of
 a base instruction. Local instructions replace only their invocation's guidance;
 captured tools remain visible, and the caller is unchanged. This applies across
