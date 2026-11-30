@@ -2,6 +2,13 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.3] - 2026-11-30
+
+### Changed
+
+- The managed runtime installs Kedi 0.1.9 and tree-sitter-kedi 0.4.12.
+- Releases reach Open VSX from the same tag workflow as the Marketplace.
+
 ## [3.3.2] - 2026-11-29
 
 ### Changed
