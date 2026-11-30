@@ -522,6 +522,25 @@ never stream, a subagent's commentary is its own, and the final answer comes onl
 value. Every reader sees every chunk from the first, so the stream can be shown and looped
 over any number of times, also after its call has ended.
 
+A `Stream[str]` capture streams the raw text instead: the visible text the provider sends,
+as it sends it:
+
+```kedi
+[story: Stream[str]] << Write a short story about <topic>.
+> loop [piece]: `story`:
+    `typewriter(piece)`
+[summary] << Summarize <story>.
+```
+
+Each chunk is a `str` whose size depends on the provider (a token, a word, a batch); do not
+rely on it. Only visible text streams: thinking, tool-call arguments and hidden reasoning
+never do, and a subagent's text is its own. The value is the final answer. In a call without
+tools, the chunks join into the value; with tools, the chunks also carry the text the model
+says before each tool call, so they need not. Only the call's own model requests stream;
+every other call keeps its ordinary requests. Once the first chunk has arrived, no model
+request is retried or sent to a fallback model, since readers have already seen its text.
+A raw text stream needs the `text_deltas` capability: Pydantic AI and LangChain.
+
 The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
 its model requests as for any call, its usage is reported when it ends, and hooks see the
 value. Once the
@@ -539,9 +558,9 @@ has ended. An input in the Kedi REPL waits for its calls before it ends, so a st
 later input replays its chunks; the REPL shows every call's commentary while it runs anyway
 (see Terminal REPL). Kedi Notebook shows a cell's output when the cell finishes.
 
-`Stream[Commentary]` is, for now, the only stream, and only a raw capture streams: a template
-field, a procedure return or a nested type (`list[Stream[Commentary]]`) cannot, and Kedi and
-the editor refuse them.
+`Stream[Commentary]` and `Stream[str]` are, for now, the only streams, and only a raw capture
+streams: a template field, a procedure return or a nested type (`list[Stream[Commentary]]`)
+cannot, and Kedi and the editor refuse them.
 
 ### Substitutions (R-values)
 
@@ -2131,6 +2150,7 @@ This language rename does not change the Python `system=` configuration API.
   | `image_output` | `[img: Image] << ...` returns an image | Pydantic AI, LangChain (image models) |
   | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models and models that set `kedi_speech`), LangChain (audio models) |
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
+  | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
@@ -4845,10 +4865,7 @@ with kedi.interactive() as session:
 ```
 
 `execute()` returns `None`; interactive root returns are forbidden. Use
-`> show:` for output and bindings for persistent values. From Python,
-`session.value(name)` reads a top-level binding as a fragment would: a capture
-whose model call is still running is waited for, and an unknown name raises
-`KeyError`. Procedure returns
+`> show:` for output and bindings for persistent values. Procedure returns
 retain their native type; display does not replace their return contract.
 
 A fragment that starts with a Python block runs in the session's Python
