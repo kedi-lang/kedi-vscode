@@ -3376,7 +3376,9 @@ verified prior results.
 Pydantic AI, Claude, Codex, and LangChain profiles also expose
 `wait_subagent`, `cancel_subagent`, and `subagent_status`. A background child
 must be observed with `wait_subagent` before the parent returns; fail-closed
-profiles reject unobserved work. Runtime timeouts start when the child starts,
+profiles reject unobserved work and unrecovered failures. A delegation refused
+because the parent already spent its `max_agents` invocations needs no
+recovery: it never started, and no retry in that invocation could start it. Runtime timeouts start when the child starts,
 not when it is first waited. Completed results may be waited more than once,
 and cancellation is idempotent.
 
