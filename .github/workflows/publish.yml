@@ -1,6 +1,8 @@
-# Publishes the extension to the Visual Studio Marketplace when a v<version> tag is pushed.
-# Authentication is Marketplace trusted publishing: the kedi-lang publisher trusts this
-# workflow (kedi-lang/kedi-vscode, publish.yml), so no token is stored.
+# Publishes the extension to the Visual Studio Marketplace and Open VSX when a v<version> tag
+# is pushed. Both registries receive the same packaged VSIX.
+# Marketplace: trusted publishing; the kedi-lang publisher trusts this workflow
+# (kedi-lang/kedi-vscode, publish.yml), so no token is stored.
+# Open VSX: the kedi-lang namespace token in the OVSX_PAT repository secret.
 name: Publish
 
 on:
@@ -32,5 +34,11 @@ jobs:
       - run: npm ci
       - run: npm run compile
       - run: npm test
+      - name: Package the extension
+        run: npx vsce package --out kedi.vsix
       - name: Publish to the Visual Studio Marketplace
-        run: npx vsce publish --oidc
+        run: npx vsce publish --oidc --packagePath kedi.vsix
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx --yes ovsx@1.4.0 publish --packagePath kedi.vsix
