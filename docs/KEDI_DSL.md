@@ -539,7 +539,8 @@ tools, the chunks join into the value; with tools, the chunks also carry the tex
 says before each tool call, so they need not. Only the call's own model requests stream;
 every other call keeps its ordinary requests. Once the first chunk has arrived, no model
 request is retried or sent to a fallback model, since readers have already seen its text.
-A raw text stream needs the `text_deltas` capability: Pydantic AI and LangChain.
+A raw text stream needs the `text_deltas` capability: Pydantic AI, LangChain, Claude Agent
+SDK and Codex. Claude Agent SDK asks for partial messages only for such a call.
 
 The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
 its model requests as for any call, its usage is reported when it ends, and hooks see the
@@ -2150,7 +2151,7 @@ This language rename does not change the Python `system=` configuration API.
   | `image_output` | `[img: Image] << ...` returns an image | Pydantic AI, LangChain (image models) |
   | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models and models that set `kedi_speech`), LangChain (audio models) |
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
-  | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain |
+  | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain, Claude Agent SDK, Codex |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
