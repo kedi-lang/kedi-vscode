@@ -4865,7 +4865,10 @@ with kedi.interactive() as session:
 ```
 
 `execute()` returns `None`; interactive root returns are forbidden. Use
-`> show:` for output and bindings for persistent values. Procedure returns
+`> show:` for output and bindings for persistent values. From Python,
+`session.value(name)` reads a top-level binding as a fragment would: a capture
+whose model call is still running is waited for, and an unknown name raises
+`KeyError`. Procedure returns
 retain their native type; display does not replace their return contract.
 
 A fragment that starts with a Python block runs in the session's Python
