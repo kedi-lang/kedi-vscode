@@ -2824,7 +2824,9 @@ This language rename does not change the Python `system=` configuration API.
   `{"output": "loaded 3 rows", "error": "AttributeError: ..."}`. Output emitted
   before the failure therefore remains available for recovery without being
   mixed into the traceback. Variables assigned before the failure remain in
-  the run's sandbox. Application-tool failures, approval denials, and Kedi
+  the run's sandbox. A final value with no JSON form, such as a class like
+  `int`, is returned the same way, as a `TypeError` in `error`, so the model can
+  correct it. Application-tool failures, approval denials, and Kedi
   execution limits remain failed tool calls rather than successful sandbox
   results.
 
