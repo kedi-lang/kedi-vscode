@@ -2898,7 +2898,9 @@ This language rename does not change the Python `system=` configuration API.
     and validates it, so the value enters neither the sandbox nor the prompt,
     and the history keeps that reference. A call takes a value or `artifact=`,
     not both. The prompt names this form only where artifacts are enabled. A
-    nested tool result over the sandbox's size limits still fails in the cell.
+    nested tool result over the sandbox's size limits is a result delivery
+    error rather than a value: code in the cell cannot catch it, and its
+    message names the `> codemode:` setting to raise.
   - A turn that ends with required fields missing gets a correction naming
     them, in the same conversation and sandbox, within the output retry limit:
     Pydantic AI's output retries (`retries={"output": n}`) and `output_retries`
