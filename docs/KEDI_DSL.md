@@ -2902,7 +2902,8 @@ This language rename does not change the Python `system=` configuration API.
   Plain text calls (`[reply] << ...`) are unchanged. A `Stream[...]`, speech or
   image capture in such a scope is refused. `submit_outputs` runs on Pydantic AI
   (adapter capability `codemode_submit_outputs`); other adapters refuse it
-  before the first model request.
+  before the first model request. It is set in a program or an agent profile;
+  an adapter's own `codemode=` argument does not take it.
 
   ACP always requires an explicit stdio command, either in a
   `> agent: acp:` body or through `ACPAdapter(command=...)`. Kedi does not resolve
