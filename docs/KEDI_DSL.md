@@ -2855,6 +2855,55 @@ This language rename does not change the Python `system=` configuration API.
   adapter or bridge can be selected (no `> import:`, no `> agent: rpc:`), the
   parser warns with `K-SETTING-KEY`.
 
+  `submit_outputs: enabled` in the block has code fill typed captures (default
+  `disabled`):
+
+  ```kedi
+  > codemode:
+      submit_outputs: enabled
+  >> Find order <order_id>. Summarize it as [summary: str] and give its lines as [lines: list[OrderLine]].
+  [note] << Write a delivery note for <lines>.
+  ```
+
+  Templates with outputs and typed raw invokes (`[x: T] << ...`) in that scope
+  run as CodeMode text turns with no structured output. Their prompt keeps its
+  text and ends with the fields in Python notation, declared types as
+  `TypedDict` classes. Code fills each field with
+  `await submit_output_field(name, value)`, then calls `await finalize()`:
+
+  ```python
+  order = await get_order(order_id="ord_8Kq2Zp")
+  await submit_output_field("lines", order["lines"])
+  await submit_output_field("summary", f"{len(order['lines'])} lines")
+  await finalize()
+  ```
+
+  - A submitted value is validated at once, as the model's answer for that field
+    would be: its JSON form against the field's type, model fields, enums and
+    media names. A rejected value raises a `ValueError` in the script with the
+    reason, the field's type, and which fields are accepted and still missing.
+  - An accepted field is final, and stays accepted across `execute_code` calls.
+    Resubmitting it with an equal value returns "already accepted, unchanged";
+    a different value raises. An unknown name raises and lists the fields.
+  - `finalize()` returns `True` when every required field is filled and raises
+    listing the missing ones otherwise. The model ends its turn after it; its
+    final message is not the result and may be empty.
+  - A turn that ends with required fields missing gets a correction naming
+    them, within the output retry limit; past it, the call fails with
+    `missing outputs: ...`. An optional field never submitted is `None`.
+  - Both functions count toward `max_nested_calls`. Neither is a tool: they are
+    not searched, hydrated, approved or retried, and a tool whose callable name
+    is `submit_output_field` or `finalize` is refused.
+  - With parallel execution, each field resolves when it is accepted, so work
+    that needs only that field starts before the call ends. A call that fails
+    after a field was accepted is not rerun; the fields not yet accepted carry
+    its error.
+
+  Plain text calls (`[reply] << ...`) are unchanged. A `Stream[...]`, speech or
+  image capture in such a scope is refused. `submit_outputs` runs on Pydantic AI
+  (adapter capability `codemode_submit_outputs`); other adapters refuse it
+  before the first model request.
+
   ACP always requires an explicit stdio command, either in a
   `> agent: acp:` body or through `ACPAdapter(command=...)`. Kedi does not resolve
   ACP commands from CLI options or environment variables.
