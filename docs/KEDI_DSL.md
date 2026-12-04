@@ -2889,8 +2889,11 @@ This language rename does not change the Python `system=` configuration API.
     listing the missing ones otherwise. The model ends its turn after it; its
     final message is not the result and may be empty.
   - A turn that ends with required fields missing gets a correction naming
-    them, within the output retry limit; past it, the call fails with
-    `missing outputs: ...`. An optional field never submitted is `None`.
+    them, in the same conversation and sandbox, within the output retry limit:
+    Pydantic AI's output retries (`retries={"output": n}`) and `output_retries`
+    on LangChain, Claude Agent SDK and Codex App Server (default `1` on each).
+    Past it, the call fails with `missing outputs: ...`. An optional field never
+    submitted is `None`.
   - Both functions count toward `max_nested_calls`. Neither is a tool: they are
     not searched, hydrated, approved or retried, and a tool whose callable name
     is `submit_output_field` or `finalize` is refused.
@@ -2898,12 +2901,21 @@ This language rename does not change the Python `system=` configuration API.
     that needs only that field starts before the call ends. A call that fails
     after a field was accepted is not rerun; the fields not yet accepted carry
     its error.
+  - With `> history: enabled`, each `execute_code` result lists the fields its
+    cell submitted under `submitted`, so later turns see them: name, type and
+    size, and the value under the artifact policy. A value under the artifact
+    threshold is inline (`value`); a larger one is an artifact reference
+    (`artifact`) that a later turn reads with the artifact tools; with
+    artifacts disabled the entry has no value. The conversation's stored turn
+    holds the same entries. Only these copies are artifacts: the capture holds
+    the native value. Without history, the cell result is unchanged.
 
   Plain text calls (`[reply] << ...`) are unchanged. A `Stream[...]`, speech or
-  image capture in such a scope is refused. `submit_outputs` runs on Pydantic AI
-  (adapter capability `codemode_submit_outputs`); other adapters refuse it
-  before the first model request. It is set in a program or an agent profile;
-  an adapter's own `codemode=` argument does not take it.
+  image capture in such a scope is refused. `submit_outputs` runs on Pydantic AI,
+  LangChain, Claude Agent SDK and Codex App Server (adapter capability
+  `codemode_submit_outputs`); other adapters refuse it before the first model
+  request. It is set in a program or an agent profile; an adapter's own
+  `codemode=` argument does not take it.
 
   ACP always requires an explicit stdio command, either in a
   `> agent: acp:` body or through `ACPAdapter(command=...)`. Kedi does not resolve
