@@ -2993,8 +2993,11 @@ This language rename does not change the Python `system=` configuration API.
     others expire. This covers the A2A session store and interactive session
     snapshots. A portable session snapshot restores them only when it is loaded
     as trusted (`trusted=True`, `--trust-snapshot`), because Monty does not
-    authenticate a dump; otherwise their ids are expired. A checkpoint with no
-    room left for them leaves them out rather than fail.
+    authenticate a dump; otherwise their ids are expired. A portable snapshot
+    exists only for a conversation without artifact history, and a cell of a
+    program with application tools leaves it: such a session is dumped in the
+    Python format. A checkpoint with no room left for them leaves them out
+    rather than fail.
   - With `snapshots` disabled, `execute_code` keeps its schema, its results and
     the run's one implicit sandbox.
 
