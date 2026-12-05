@@ -2982,8 +2982,10 @@ This language rename does not change the Python `system=` configuration API.
     `snapshot_id` to continue with.
   - Snapshots are held on the host as Monty's dump of the sandbox, saved after
     each cell. A conversation keeps its 8 most recently used ones, each up to
-    16 MiB. A sandbox whose state is larger gets no id: its result carries
-    `snapshot_error` and it cannot be continued.
+    16 MiB. A sandbox whose state is larger is not saved: it stays the run's
+    sandbox, as without snapshots, and its result carries a `snapshot_note`
+    next to its `snapshot_id`. That id continues it in the same run only; it
+    cannot be forked, and starting or continuing another sandbox ends it.
   - After a failure that ends the sandbox, the snapshot is back at the state
     its last cell left, and the error says so.
   - A snapshot is bound to the `max_memory_bytes` and `max_feed_seconds` it was
@@ -4561,7 +4563,8 @@ native input limits; Kedi's separate request-budget accounting uses uncached inp
 Filesystem, terminal, dynamic-workflow, subagent and artifact tool corrections
 share the same Kedi error classification. LangChain returns native failed tool
 messages and permits three corrections per tool per run by default
-(`tool_retries=3`); it does not automatically repeat a side-effecting operation.
+(`tool_retries=3`); parallel failing calls of a tool in one model turn count as
+one. It does not automatically repeat a side-effecting operation.
 Unclassified application exceptions and cancellation remain failures.
 
 Structured output gets a bounded correction on both adapters. When native output
@@ -5000,8 +5003,9 @@ when the block exits. It supports both sync and async context managers.
 
 `kedi.interactive()` executes complete Kedi fragments in one process-local
 runtime. Values, procedures, types, imports, profiles, directives, conversation
-state, and artifacts remain available to later fragments. Earlier fragments are
-not concatenated or replayed:
+state, and artifacts remain available to later fragments. A procedure is defined
+under the directives of the fragments before it, as at that point of a file.
+Earlier fragments are not concatenated or replayed:
 
 ```python
 import kedi
