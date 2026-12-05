@@ -2967,6 +2967,11 @@ This language rename does not change the Python `system=` configuration API.
     variables and definitions in place. A call without `snapshot_id` always
     starts a new, empty sandbox. `restart=True` empties the named sandbox and
     keeps its id.
+  - `execute_code(code, snapshot_id=..., fork=True)` runs the code in a copy of
+    that sandbox. The copy gets a new id and the original stays as it was, so
+    the model can try something it may abandon. A copy holds variables only: it
+    does not undo what tools did, and it does not take back a submitted output
+    field. `fork` needs `snapshot_id` and cannot be combined with `restart`.
   - A snapshot lasts for the conversation with `> history: enabled`, so a later
     turn continues it, and for the call otherwise. With `submit_outputs`, a
     missing-fields correction names the id of the last cell.
@@ -2982,8 +2987,14 @@ This language rename does not change the Python `system=` configuration API.
   - After a failure that ends the sandbox, the snapshot is back at the state
     its last cell left, and the error says so.
   - A snapshot is bound to the `max_memory_bytes` and `max_feed_seconds` it was
-    saved under, and it is not written into conversation checkpoints: a
-    restored conversation starts with every id expired.
+    saved under.
+  - A conversation checkpoint holds the most recently used snapshots whose
+    states fit 8 MiB together, so a restored conversation continues them; the
+    others expire. This covers the A2A session store and interactive session
+    snapshots. A portable session snapshot restores them only when it is loaded
+    as trusted (`trusted=True`, `--trust-snapshot`), because Monty does not
+    authenticate a dump; otherwise their ids are expired. A checkpoint with no
+    room left for them leaves them out rather than fail.
   - With `snapshots` disabled, `execute_code` keeps its schema, its results and
     the run's one implicit sandbox.
 
