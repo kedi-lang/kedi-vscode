@@ -2830,6 +2830,26 @@ This language rename does not change the Python `system=` configuration API.
   execution limits remain failed tool calls rather than successful sandbox
   results.
 
+  Some failures end the sandbox, which then restarts by itself: a cell stopped
+  at `max_memory_bytes` or `max_feed_seconds`, a delivered tool result that
+  pushes the worker over its memory ceiling, a worker crash, and
+  `request_timeout`. The error ends with "The sandbox restarted, so the
+  variables of earlier cells are gone", and the next cell starts empty. A tool
+  call is awaited in the cell that makes it; awaiting its coroutine in a later
+  cell ends the sandbox the same way.
+
+  `max_tool_result_bytes` (default `256000`) and `max_total_tool_result_bytes`
+  (default `1000000`) stand in for the memory ceiling, because a nested result
+  takes several times its JSON size inside the sandbox. At the 256 MiB default
+  one result of rows fits up to about 8.5 MB of JSON, and a session keeps about
+  20 MB of rows across cells. A result over either limit is a result delivery
+  error whose message names the setting to raise.
+
+  A run budget, Kedi execution, or result delivery error raised while a cell
+  runs ends the call on Pydantic AI, LangChain, Claude Agent SDK and Codex App
+  Server. Code in the cell cannot catch it, and the model is not asked to
+  continue.
+
   CodeMode is disabled by default. It supports Pydantic AI, LangChain, Claude
   Agent SDK, and Codex App Server. All four paths use
   the same control names, Monty subset, limits, approval composition, and
@@ -2929,6 +2949,46 @@ This language rename does not change the Python `system=` configuration API.
   `codemode_submit_outputs`); other adapters refuse it before the first model
   request. It is set in a program or an agent profile; an adapter's own
   `codemode=` argument does not take it.
+
+  `snapshots: enabled` in the block gives each sandbox an id that lasts
+  (default `disabled`):
+
+  ```kedi
+  > history: enabled
+  > codemode:
+      snapshots: enabled
+  ```
+
+  - Every `execute_code` result is an object that names its sandbox as
+    `snapshot_id`, next to the cell's `result`, `output` and `error`:
+    `{"result": 200, "snapshot_id": "snap_3f2aQ0vLx1Yd"}`. The id is stable:
+    running code in a sandbox changes its state, not its id.
+  - `execute_code(code, snapshot_id=...)` continues that sandbox, with its
+    variables and definitions in place. A call without `snapshot_id` always
+    starts a new, empty sandbox. `restart=True` empties the named sandbox and
+    keeps its id.
+  - A snapshot lasts for the conversation with `> history: enabled`, so a later
+    turn continues it, and for the call otherwise. With `submit_outputs`, a
+    missing-fields correction names the id of the last cell.
+  - An unknown or expired id is an error that tells the model to call
+    `execute_code` without one.
+  - A tool failure inside a cell is a failed call with no result fields. The
+    sandbox is saved all the same, and the failure's text names the
+    `snapshot_id` to continue with.
+  - Snapshots are held on the host as Monty's dump of the sandbox, saved after
+    each cell. A conversation keeps its 8 most recently used ones, each up to
+    16 MiB. A sandbox whose state is larger gets no id: its result carries
+    `snapshot_error` and it cannot be continued.
+  - After a failure that ends the sandbox, the snapshot is back at the state
+    its last cell left, and the error says so.
+  - A snapshot is bound to the `max_memory_bytes` and `max_feed_seconds` it was
+    saved under, and it is not written into conversation checkpoints: a
+    restored conversation starts with every id expired.
+  - With `snapshots` disabled, `execute_code` keeps its schema, its results and
+    the run's one implicit sandbox.
+
+  `snapshots` runs on Pydantic AI, LangChain, Claude Agent SDK and Codex App
+  Server.
 
   ACP always requires an explicit stdio command, either in a
   `> agent: acp:` body or through `ACPAdapter(command=...)`. Kedi does not resolve
