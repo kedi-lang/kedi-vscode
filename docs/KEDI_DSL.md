@@ -2044,7 +2044,11 @@ writes:
   captured tool is not offered again under `kedi_tool_calls`, and `K-DIRECT-TOOL-RESULT` does
   not warn about it.
 - **Agent mode:** the agent calls its tools as usual, and the capture holds the result of the
-  last call to the tool in that call; if the agent never called it, the statement fails.
+  last call to the tool in that call; if the agent never called it, the statement fails. The
+  model writes only the other fields: with `> codemode:` `submit_outputs`, code submits those,
+  and a call to the tool from code counts.
+- Tools from a Python `kedi.Capability` cannot be captured: `@` names a procedure offered with
+  `> use:`.
 
 **Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
 `> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
