@@ -56,6 +56,15 @@ test('templates retain capture and input scopes without LSP', () => {
     }
 });
 
+test('@ captures highlight their procedures without LSP', () => {
+    const source = '>> The forecast is [weather @get_weather] or [answer @get_weather | @get_time].';
+    const { tokens } = grammar.tokenizeLine(source, INITIAL);
+    const scoped = (word, scope) => tokens.some(t => source.slice(t.startIndex, t.endIndex) === word && t.scopes.includes(scope));
+    assert.ok(scoped('weather', 'variable.other.kedi'));
+    assert.ok(scoped('@get_weather', 'entity.name.function.kedi'));
+    assert.ok(scoped('@get_time', 'entity.name.function.kedi'));
+});
+
 test('references highlight their names without LSP', () => {
     const source = '>> Compare <<cat>> with <<image(<name>.png)>> [same: bool]';
     const { tokens } = grammar.tokenizeLine(source, INITIAL);
