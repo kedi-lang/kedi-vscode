@@ -1984,7 +1984,8 @@ Every model call runs in one of two modes:
   nothing runs as `> adapter: pydantic`): the call is exactly one model request. A template or
   typed invoke asks for one object in the structured output mode the framework uses for the
   model, and Kedi validates it. There are no hidden retries: an answer that does not validate
-  fails the statement with the answer and the validation error. A request the provider could
+  fails the statement with the answer and the validation error, unless `> retries: n` sends it
+  back with the error up to `n` times. A request the provider could
   not serve (408, 429, a 5xx, a lost connection) is retried and then moves to the `> fallback:`
   models, as in agent mode, unless its stream has published. With `> history: enabled`, the
   call adds its prompt and the answer's text to the conversation. `[x: Stream[str]] <<`
@@ -2394,6 +2395,11 @@ This language rename does not change the Python `system=` configuration API.
   settings, including OpenAI defaults on the model, agent, or run. Leaving
   the scope restores the enclosing configuration; native defaults remain
   unchanged when no Kedi effort is selected.
+- `> retries: n` — how many times an answer that does not validate is sent back with its
+  validation error and asked again, for subsequent model calls in the current scope; `n` is a
+  non-negative integer. In direct mode nothing is sent again unless it is set. In agent mode it
+  replaces the framework's output retries (Pydantic AI's one, LangChain's `output_retries`);
+  a harness keeps its own. Profiles take it as a member.
 - `> approval: allow` / `> approval: deny` — configure tool-call approval for
   subsequent agent calls in the current scope. `allow` permits registered
   mutating or sensitive tools; `deny` refuses them. In the Python API, omitting
@@ -4621,7 +4627,8 @@ Structured output gets a bounded correction on both adapters. When native output
 fails parsing or validation, including Kedi's JSON Schema check of a subagent
 result, the failed response and the validation feedback go back to the model for
 another turn: Pydantic AI through its output retries (one by default,
-`retries={"output": n}`), LangChain through `output_retries` (default `1`). Each
+`retries={"output": n}`), LangChain through `output_retries` (default `1`). A program's
+`> retries: n` replaces either for the calls in its scope. Each
 correction is an actual model request, counted by `request_limit` and usage limits.
 A truncated response is reported as incomplete, not corrected; when corrections run
 out, the original validation error ends the run. When the rejected response also
