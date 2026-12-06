@@ -2049,7 +2049,8 @@ writes:
   answer, runs every call (approval, hooks, the tool's own `> tool:` retries), and only then
   binds the captures. An invalid argument is an answer that does not validate
   (`> retries:` applies); a denied or failing call fails the statement and binds nothing. The
-  model never sees the result, and `> history:` keeps the model's answer without it. A
+  model never sees the result, and `> history:` keeps what the model wrote, the call's arguments
+  included, without the result. A
   captured tool is not offered again under `kedi_tool_calls`, and `K-DIRECT-TOOL-RESULT` does
   not warn about it.
 - **Agent mode:** the agent calls its tools as usual, and the capture holds the result of the
@@ -2059,8 +2060,8 @@ writes:
   LangChain, Claude, Codex and JSON-RPC bridges, and for calls CodeMode makes. The model writes
   only the other fields: with `> codemode:` `submit_outputs`, code submits those, and a call to
   the tool from code counts.
-- Tools from a Python `kedi.Capability` cannot be captured: `@` names a procedure offered with
-  `> use:`.
+- `@` names any tool `> use:` gives: a Kedi procedure, a Python function bound in the
+  environment, or, in agent mode, a tool of a Python `kedi.Capability`.
 
 **Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
 `> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
