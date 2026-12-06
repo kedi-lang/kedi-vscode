@@ -1821,18 +1821,22 @@ values.
 ### Escaping Special Characters
 
 Use a backslash to escape special characters anywhere they would otherwise be interpreted by the DSL.
+In template text only `<`, `>`, `[`, `]` and the backtick are syntax, `\` escapes and `#` starts a
+comment; every other character is plain text. `=`, `~` and `@` are plain inside text; at the start
+of a line they start a return, a type or a procedure. `\=`, `\~` and `\@` stay accepted but are no
+longer needed, and `~~` is two tildes.
 
 Escapable characters:
 - `\<` → `<`
 - `\>` → `>`
 - `\[` → `[`
 - `\]` → `]`
-- `\=` → `=`
+- `\=` → `=` (accepted, not needed)
 - `\@` → `@`
 - `\,` → `,`
 - `\\` → `\`
 - `\#` → `#`
-- `\~` → `~`
+- `\~` → `~` (accepted, not needed)
 - `` \` `` → `` ` ``
 - `\(` → `(`
 - `\)` → `)`
