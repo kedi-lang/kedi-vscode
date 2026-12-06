@@ -57,7 +57,7 @@ function validateConfiguration(config: vscode.DebugConfiguration): void {
     if (typeof config.stopOnEntry !== "boolean") {
         throw new Error("Kedi stopOnEntry must be a boolean.");
     }
-    for (const key of ["adapter", "model"]) {
+    for (const key of ["adapter", "agent", "model"]) {
         if (config[key] !== undefined && (typeof config[key] !== "string" || !config[key].trim())) {
             throw new Error(`Kedi ${key} must be a nonempty string.`);
         }

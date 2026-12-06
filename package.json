@@ -63,7 +63,8 @@
               "args": { "type": "array", "items": { "type": "string", "pattern": "^[^\\u0000]*$" }, "default": [], "description": "Program arguments, passed without shell parsing." },
               "env": { "type": "object", "propertyNames": { "pattern": "^[^=\\u0000]+$" }, "additionalProperties": { "type": ["string", "null"], "pattern": "^[^\\u0000]*$" }, "default": {}, "description": "Debuggee environment overrides. Use null to remove an inherited variable. Prefer inherited credentials over committed secrets." },
               "stopOnEntry": { "type": "boolean", "default": true, "description": "Stop before the first executable Kedi statement." },
-              "adapter": { "type": "string", "minLength": 1, "description": "Optional Kedi model adapter, not the DAP executable." },
+              "adapter": { "type": "string", "minLength": 1, "description": "Optional Kedi framework for direct mode (one request per model call), not the DAP executable." },
+              "agent": { "type": "string", "minLength": 1, "description": "Optional Kedi framework or harness for agent mode (an agent run per model call)." },
               "model": { "type": "string", "minLength": 1, "description": "Optional model override." }
             }
           }

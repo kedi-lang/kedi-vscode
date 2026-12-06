@@ -292,9 +292,10 @@ A module that imports the package then selects it like a built-in adapter:
 [summary] << Summarize README.md in one sentence.
 ```
 
-- `kind: agent` is selected with `> agent:` and must be an agent harness; `kind: adapter` is
-  selected with `> adapter:` and must be an agent framework. Kedi checks the built adapter's
-  kind and refuses one that differs.
+- `kind: agent` declares an agent harness and `kind: adapter` an agent framework. Kedi checks
+  the built adapter's kind and refuses one that differs. A bridge runs agents, so either kind
+  is selected with `> agent:`; `> adapter:` (direct mode) refuses a harness, and a framework
+  bridge cannot make direct requests.
 - `command:` launches a JSON-RPC bridge ([JSON-RPC Bridges](https://kedi-lang.github.io/kedi-docs/adapter-development/json-rpc-bridges/)) through `JsonRpcAdapter`. An argument
   that names a regular file of the package's `source` tree is passed as that file's absolute
   path, so `node bridge.mjs` runs the installed `bridge.mjs`. Kedi starts one bridge per
@@ -855,6 +856,7 @@ that value:
 
 ```kedi
 > import: media
+> agent: pydantic
 
 @satellite(region: str) -> Image:
   = `image("tiles/" + region + ".png")`
@@ -1958,12 +1960,46 @@ Dataset items can follow two conventions:
 
 ## Agent Profiles and Tools
 
-Kedi routes LLM calls through agent adapters. Use `> adapter:`, `> agent:`,
+Kedi routes LLM calls through adapters. Use `> adapter:`, `> agent:`,
 `> model:`, `> requires:`, `> effort:`, `> approval:`, `> hooks:`, `> skills:`,
 `> instructions:`, `> mcp:`, `> profile:`, and `> use:`
-to choose adapter implementations, choose models, set reasoning effort, set
-agent instructions, load MCP tools, expose Kedi procedures as agent tools, and
+to choose the call mode and adapter, choose models, set reasoning effort, set
+agent instructions, load MCP tools, expose Kedi procedures as tools, and
 enable scoped skill discovery.
+
+### Direct Mode and Agent Mode
+
+Every model call runs in one of two modes:
+
+- **Direct mode**, `> adapter: pydantic|langchain`, the default (a program that selects
+  nothing runs as `> adapter: pydantic`): the call is exactly one model request. A template or
+  typed invoke asks for one object in the structured output mode the framework uses for the
+  model, and Kedi validates it. There are no hidden retries: an answer that does not validate
+  fails the statement with the answer and the validation error. With `> history: enabled`, the
+  call adds its prompt and the answer's text to the conversation. `[x: Stream[str]] <<`
+  streams the request's text.
+- **Agent mode**, `> agent: name`: the call runs as an agent. A framework (`pydantic`,
+  `langchain`) runs its agent loop; a harness (`claude`, `codex`, `acp`, `a2a`, `rpc`, a
+  package bridge) owns its own loop.
+
+**Tools in direct mode.** A template with a capture, or a typed invoke, offers the tools named
+by `> use:` inside its answer: the output object gets the reserved optional field
+`kedi_tool_calls`, a list of `{"tool": name, "args": {...}}` calls. Kedi validates the whole
+answer first, then runs the calls in order, each as any Kedi tool call (its record, adapter
+`pre_tool_use` hooks, approval ceilings and policy, then its body), and never sends a result
+back to the model. A plain text call and a claim offer no tools. A field therefore cannot
+depend on a tool's result in direct mode: use agent mode for that. The editor warns
+(`K-DIRECT-TOOL-RESULT`) on a template with captures in direct mode whose scope offers a tool
+that returns a value; a tool declared `-> None` only acts and never warns.
+
+**Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
+`> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
+capabilities (`> capability:`, `> defer:`), history compaction (`compaction_mode: native`)
+and history processors belong to agent mode. A model call that uses one in direct mode fails
+before its request, and the editor reports it (`K-AGENT-ONLY`, `K-ARTIFACTS-AGENT`). Speech
+and drawn images (`[x: Audio] <<`, `[x: Image] <<` on an image model) come from the model's
+own media output and keep their adapter path in both modes, without tools; naming an image a
+tool returned needs agent mode.
 
 ### Capability Composition
 
@@ -1974,6 +2010,7 @@ Pydantic AI and LangChain support eager composition; Pydantic AI also supports
 deferred loading. Other adapters reject capability use through requirement checks.
 
 ```kedi
+> agent: pydantic
 > capability: evidence:
     > instructions: Cite the supplied evidence and identify missing facts.
 
@@ -2083,23 +2120,23 @@ This language rename does not change the Python `system=` configuration API.
         task_timeout: 21600
 ```
 
-- `> adapter: name` — select an agent framework adapter for following LLM
-  calls in the current lexical scope. Built-in framework shortnames are
-  `pydantic` and `langchain`. The former DSPy runtime adapter lives separately at
+- `> adapter: name` — run following model calls in the current lexical scope in
+  direct mode, one request each, on a framework adapter. Built-in framework
+  shortnames are `pydantic` and `langchain`; `pydantic` is the default. The former DSPy runtime adapter lives separately at
   https://github.com/kedi-lang/dspy-adapter; GEPA still uses DSPy through `kedi[dspy]`.
-- `> agent: name` — select an agent harness adapter for following LLM calls
-  in the current lexical scope. Built-in harness shortnames are `claude`,
-  `codex`, `acp`, `a2a`, and `rpc`. ACP commands use a typed connection body:
+- `> agent: name` — run following model calls in the current lexical scope in
+  agent mode, on a framework's agent loop (`pydantic`, `langchain`) or a
+  harness. Built-in harness shortnames are `claude`, `codex`, `acp`, `a2a`, and
+  `rpc`. ACP commands use a typed connection body:
 
   ```kedi
   > agent: acp:
       command: uv run acp server
   ```
 
-  Literal adapter names are validated by the LSP and at runtime. `> agent:`
-  only accepts harness adapters, while `> adapter:` only accepts framework
-  adapters; use an inline Python value only when the selected name must be
-  determined dynamically at runtime.
+  Literal adapter names are validated by the LSP and at runtime. `> adapter:`
+  refuses a harness, which only runs agents; use an inline Python value only
+  when the selected name must be determined dynamically at runtime.
 
   The ACP command may be plain text or an inline Python expression that
   evaluates to a string or string sequence. `> agent: rpc:` takes the same
@@ -2107,8 +2144,8 @@ This language rename does not change the Python `system=` configuration API.
   that speaks Kedi's adapter protocol. Kedi launches one bridge per distinct
   command, completes its handshake before the first call, and stops it when
   the runtime closes. The bridge's handshake decides its capabilities, so
-  `> requires:` is checked against the launched bridge. Only bridges that
-  negotiate `agent-harness` can be selected this way. A2A connections use
+  `> requires:` is checked against the launched bridge. A bridge of either kind
+  runs in agent mode. A2A connections use
   `> agent: a2a:` with a required `endpoint`, optional `auth` block, and
   optional positive `request_timeout`, `task_timeout`, and `poll_interval`
   fields. The auth block supports Basic (`username` plus `password_env` or
@@ -3052,8 +3089,8 @@ This language rename does not change the Python `system=` configuration API.
   Nested scopes restore the outer selection on exit, and procedures retain their
   definition-site selection. A declarative profile may contain only one selection
   kind, not both.
-  Use `> agent:` only for `agent-harness` adapters and `> adapter:` only for
-  `agent-framework` adapters.
+  `> adapter:` selects direct mode on a framework; `> agent:` selects agent mode
+  on a framework or a harness.
 - Switching between frameworks preserves an explicit `> model:` or, when absent,
   the initial framework's string model ID. The destination must support that ID;
   framework-specific Python model objects are not converted. An implicit
@@ -3189,14 +3226,14 @@ profiles as direct children:
     ###
     Investigates one focused question and reports its findings.
     ###
-    > adapter: pydantic
+    > agent: pydantic
     > model: openrouter:google/gemini-3-flash-preview
     > instructions: Inspect the evidence before answering.
     > output: ResearchReport
     > use: web_search
 
 > profile: coordinator:
-    > adapter: pydantic
+    > agent: pydantic
     > subagent: researcher
     > max_agents: 5
 
@@ -3240,14 +3277,14 @@ keeps them in its session; a continued conversation on an adapter without native
 
 ```kedi
 > profile: reviewer:
-    > adapter: pydantic
+    > agent: pydantic
     > instructions: Review only the supplied change.
 
 > profile: summarizer:
-    > adapter: pydantic
+    > agent: pydantic
 
 > profile: coordinator:
-    > adapter: pydantic
+    > agent: pydantic
     > subagent: reviewer
     > subagent: summarizer
     > max_agents: 2
@@ -3413,7 +3450,7 @@ above, and `> tools:` chooses which control tools a delegate-mode model sees bes
 
 ```kedi
 > profile: coordinator:
-    > adapter: pydantic
+    > agent: pydantic
     > subagent: researcher
     > workflow:
         > mode: delegate
@@ -3439,7 +3476,7 @@ before inference.
 
 ```kedi
 > profile: coordinator:
-    > adapter: pydantic
+    > agent: pydantic
     > subagent: researcher
     > subagent: reviewer
     > workflow: dynamic
@@ -3834,7 +3871,7 @@ that scope, while `query_artifacts: disabled` removes it again. Likewise,
 
 ```kedi
 > profile: compact:
-    > adapter: pydantic
+    > agent: pydantic
     > artifacts:
         enabled: true
         threshold: 64kb
@@ -3860,6 +3897,7 @@ The backing Kedi environment keeps an internal lazy handle. Native Kedi and
 Python reads resolve that handle to the original typed value:
 
 ```kedi
+> agent: pydantic
 > artifacts:
     enabled: true
     threshold: 1b
@@ -4051,7 +4089,7 @@ ownership:
 import kedi
 
 kedi.configure(
-    adapter="pydantic",
+    agent="pydantic",
     artifacts={"enabled": True, "threshold": "100kb", "ttl": "1h"},
 )
 
@@ -4204,8 +4242,9 @@ Rules:
 - `cache=True` enables response caching for identical source, arguments, and
   env. Parse caching is always keyed by the exact source hash.
 - `model=`, `adapter=`, and `agent=` override the configured backend only for
-  that callable. Use `adapter=` for frameworks (`pydantic`, `langchain`)
-  and `agent=` for harnesses (`claude`, `codex`, `acp`, `a2a`).
+  that callable. `adapter=` selects direct mode on a framework (`pydantic`,
+  `langchain`); `agent=` selects agent mode on a framework or a harness
+  (`claude`, `codex`, `acp`, `a2a`).
 - `requires=` on `query` and `bind` accepts canonical adapter capability names.
   Unknown names are rejected when the decorator is configured; unsupported
   capabilities fail before that callable performs model I/O.
@@ -4967,7 +5006,7 @@ Configure defaults once:
 ```python
 kedi.configure(
     model="openrouter:google/gemini-3-flash-preview",
-    adapter="pydantic",
+    agent="pydantic",
     system="Use tools when they are relevant.",
     effort="low",
     settings={"temperature": 0.2},
@@ -4979,19 +5018,22 @@ kedi.configure(
 )
 ```
 
-Framework adapters and agent harnesses use separate parameters:
+`adapter=` selects direct mode, `agent=` agent mode:
 
 ```python
 kedi.configure(adapter="pydantic", model="openai:gpt-6-luna")
+
+with kedi.context(agent="pydantic", model="openai:gpt-6-luna"):
+    run_agent_task()
 
 with kedi.context(agent="codex", model="gpt-6.1-sol"):
     run_task()
 ```
 
-`adapter=` accepts agent frameworks (`pydantic`, `langchain`);
-`agent=` accepts agent harnesses (`claude`, `codex`, `acp`). Passing both is an
-error. Adapter instances follow the same rule according to their `kind`
-metadata.
+`adapter=` takes a framework (`pydantic`, `langchain`); `agent=` takes a framework or a
+harness (`claude`, `codex`, `acp`). Passing both is an error, and so is a harness instance
+passed as `adapter=`. A program's own `> adapter:` or `> agent:` overrides the configured mode
+in its scope.
 
 If no backend is passed explicitly, `configure()` reads `KEDI_AGENT` or
 `KEDI_ADAPTER` after loading `.env`; the two variables are mutually exclusive.
@@ -5450,7 +5492,7 @@ their runtime semantics. `:exit` is the only textual exit command; Python's
 including during active execution, and `Ctrl+D` also closes the session.
 Readline history is stored in `~/.kedi_history`; set `KEDI_HISTORY` to
 choose another path. Adapter selection remains available through
-`--adapter` and `--adapter-model`. Interactive mode does not accept a source
+`--adapter` (direct mode), `--agent` (agent mode) and `--adapter-model`. Interactive mode does not accept a source
 file, `-c/--command`, program arguments, or test/eval/optimization modes.
 `--record`, `--load`, `--highlight`, and `--no-color` are valid only with `--idle`.
 
