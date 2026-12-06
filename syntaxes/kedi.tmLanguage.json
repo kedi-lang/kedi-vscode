@@ -60,7 +60,11 @@
         {
           "begin": "(\\[)([A-Za-z_][A-Za-z_0-9]*)(\\s*:)?", "end": "\\]|$",
           "beginCaptures": { "1": { "name": "punctuation.definition.variable.kedi" }, "2": { "name": "variable.other.kedi" } },
-          "patterns": [{ "include": "#python" }, { "include": "#types" }]
+          "patterns": [
+            { "match": "@[A-Za-z_][A-Za-z_0-9]*", "name": "entity.name.function.kedi" },
+            { "include": "#python" },
+            { "include": "#types" }
+          ]
         },
         {
           "begin": "<<(?=[A-Za-z_])", "end": ">>|$", "name": "meta.interpolation.kedi",
