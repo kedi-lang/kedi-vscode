@@ -2004,6 +2004,44 @@ depend on a tool's result in direct mode: use agent mode for that. The editor wa
 (`K-DIRECT-TOOL-RESULT`) on a template with captures in direct mode whose scope offers a tool
 that returns a value; a tool declared `-> None` only acts and never warns.
 
+**Tool captures (`[x @tool]`).** A capture can hold a tool's result instead of text the model
+writes:
+
+```kedi
+~Forecast(summary: str, rain: bool)
+
+@get_weather(city: str, day: str) -> Forecast:
+  > tool:
+      risk: read_only
+  = `weather_api(city, day)`
+
+> use: get_weather
+>> Ada lands in <city> on Friday. The forecast is [weather @get_weather].
+> if: `weather.rain`:
+  >> Plan an indoor day in <city>: [plan].
+```
+
+- `weather` holds exactly what `get_weather(...)` returns, here a `Forecast`; the capture takes
+  no annotation. `[answer @get_weather | @get_time]` holds the result of whichever tool is
+  called (`Forecast | str`).
+- The `@` is attached to the procedure name: `[weather @ get_weather]` is a parse error.
+- It is valid in templates, next to ordinary captures, and in raw invokes
+  (`[now @get_time] << What time is it where Ada lands?`). Initializations and claims refuse
+  it.
+- The procedure must be offered with `> use:` in the scope: `> use:` gives the tool to the
+  model, and `@` says where its result goes. Without it the editor reports `K-CAPTURE-TOOL`
+  and the call fails.
+- **Direct mode:** the model writes the tool's arguments in the field (one
+  `{"tool", "args"}` choice for `@a | @b`), still in one request. Kedi validates the whole
+  answer, runs every call (approval, hooks, the tool's own `> tool:` retries), and only then
+  binds the captures. An invalid argument is an answer that does not validate
+  (`> retries:` applies); a denied or failing call fails the statement and binds nothing. The
+  model never sees the result, and `> history:` keeps the model's answer without it. A
+  captured tool is not offered again under `kedi_tool_calls`, and `K-DIRECT-TOOL-RESULT` does
+  not warn about it.
+- **Agent mode:** the agent calls its tools as usual, and the capture holds the result of the
+  last call to the tool in that call; if the agent never called it, the statement fails.
+
 **Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
 `> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
 capabilities (`> capability:`, `> defer:`), history compaction (`compaction_mode: native`)
