@@ -628,7 +628,11 @@ as `<f(<g()>)>` all produce text. A native value comes from single-backtick Pyth
 
 Strings are never converted to other types implicitly: `[n: int] = <count>` is a type error,
 "the right-hand side is text, which does not match the annotation int" (use
-`` [n: int] = `count` ``), and a string is never loaded as an image.
+`` [n: int] = `count` ``), and a string is never loaded as an image. When the annotation can
+never accept a string (`int`, `float`, `bool`, `bytes`, `None`, `list[...]`, `dict[...]`,
+`set[...]`, a declared `~Type`, or a union or `Optional` of those), the program is rejected
+before it runs and the editor marks the line (`K-TEXT-INIT`); `str`, `Literal[...]`, a union
+with `str`, `Any` and a backtick type are checked when the line runs.
 
 ### References (`<<...>>`)
 
@@ -1839,6 +1843,11 @@ Escapable characters:
 Notes:
 - Inside `<...>` substitutions and `[...]` outputs, use the same `\` escapes for literal delimiters.
 - A lone `\` before a non-escapable character is an error.
+- A delimiter without its partner is an error, in every statement that takes template text: an
+  opened `<`, `[` or backtick that is never closed, or a `>` or `]` that closes nothing. The
+  error names the character and its column and gives the escape, for example
+  `'<' at column 14 is never closed; write '\<' for a literal '<'`. Such text is almost always a
+  typo for `<field>` or `[output]`, so it is never sent to the model as written.
 - **Whitespace preservation**: Regular whitespace (spaces) at the beginning and end of template strings are trimmed, but escaped whitespace characters (`\t`, `\n`, and `\s`) are preserved even at the boundaries. For example, `= \tTab at start\n` will preserve the leading tab and trailing newline.
 
 ## Concurrency and Non-Blocking Templates
