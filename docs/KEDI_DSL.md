@@ -1993,17 +1993,34 @@ Every model call runs in one of two modes:
   not serve (408, 429, a 5xx, a lost connection) is retried and then moves to the `> fallback:`
   models, as in agent mode, unless its stream has published. With `> history: enabled`, the
   call adds its prompt and the answer's text to the conversation. `[x: Stream[str]] <<`
-  streams the request's text.
+  streams the request's text. The request carries what an agent run's requests carry: the
+  adapter's own `instructions=` and `system_prompt=`, the program's instructions next to the
+  schema a prompted model answers with, and the same guards (Jev claims, a request budget
+  that refuses an SDK's own retries).
 - **Agent mode**, `> agent: name`: the call runs as an agent. A framework (`pydantic`,
   `langchain`) runs its agent loop; a harness (`claude`, `codex`, `acp`, `a2a`, `rpc`, a
   package bridge) owns its own loop.
 
+`> agent:` wins over an `> adapter:` beside it: directives in a row, with no statement between
+them, select for the same calls, and `> agent:` decides the mode (a definition between them
+makes no call). When they name different frameworks the editor warns (`K-ADAPTER-KIND`). A
+statement between them switches the selection for the calls after it. One history lane mixes
+direct and agent turns.
+
+A served A2A profile and a `kedi.bind` program are agents: their calls run agent mode unless
+they select `> adapter:`. `kedi.configure(model=...)` and `KEDI_ADAPTER_MODEL` set the model of
+the adapters Kedi builds; an adapter instance given to `configure`, `query` or `bind` keeps its
+own model unless the same call names one. On the command line, `KEDI_ADAPTER` and `KEDI_AGENT`
+are defaults that `--adapter` and `--agent` override.
+
 **Tools in direct mode.** A template with a capture, or a typed invoke, offers the tools named
 by `> use:` inside its answer: the output object gets the reserved optional field
 `kedi_tool_calls`, a list of `{"tool": name, "args": {...}}` calls. Kedi validates the whole
-answer first, then runs the calls in order, each as any Kedi tool call (its record, adapter
-`pre_tool_use` hooks, approval ceilings and policy, then its body), and never sends a result
-back to the model. A plain text call and a claim offer no tools. A field therefore cannot
+answer first, then takes every call through its record, adapter `pre_tool_use` hooks, approval
+ceilings and policy, and only then runs their bodies in order: a denied call fails the
+statement before any call ran. A result never goes back to the model. With `tool_reason`, a
+call of a tool that may need approval carries an optional `reason`, which goes to the
+approval, not to the tool. A plain text call and a claim offer no tools. A field therefore cannot
 depend on a tool's result in direct mode: use agent mode for that. The editor warns
 (`K-DIRECT-TOOL-RESULT`) on a template with captures in direct mode whose scope offers a tool
 that returns a value; a tool declared `-> None` only acts and never warns.
@@ -2030,14 +2047,17 @@ writes:
   called (`Forecast | str`).
 - The `@` is attached to the procedure name: `[weather @ get_weather]` is a parse error
   (`K-CAPTURE-SPACE`), and the editor's quick fix attaches it.
-- It is valid in templates, next to ordinary captures, and in raw invokes
+- It is valid in templates, next to ordinary captures, in returns
+  (`= Time: [now @get_time]`), and in raw invokes
   (`[now @get_time] << What time is it where Ada lands?`), where the prompt is sent as written
-  and the whole answer is the call. Initializations and claims refuse it.
+  and the whole answer is the call. Initializations and claims refuse it, and so do task
+  prompts: a task's child fills its fields itself.
 - The procedure must be offered with `> use:` in the scope: `> use:` gives the tool to the
   model, and `@` says where its result goes. Without it the editor reports `K-CAPTURE-TOOL`,
-  whose quick fix adds the `> use:`, and the call fails. A name that is no procedure is
-  `K-CAPTURE-UNKNOWN`. The editor resolves `> use:` through profiles, imported ones included,
-  and stays silent when a used name is a Python value it cannot read.
+  whose quick fix adds the `> use:`, and the call fails. A tool the editor cannot see, such
+  as a Python function, gets the same diagnostic and quick fix. The editor resolves `> use:`
+  through profiles, imported ones included, and stays silent when a used name is a Python value
+  it cannot read.
 - The editor types the capture as the procedure's return type (hover, completion in
   backticks). Rendering a result without a text form as text, as in
   `= Forecast: [weather @get_weather]` or `<weather>`, is a type error (`K-SUBSTITUTION-TYPE`).
@@ -2050,27 +2070,34 @@ writes:
   binds the captures. An invalid argument is an answer that does not validate
   (`> retries:` applies); a denied or failing call fails the statement and binds nothing. The
   model never sees the result, and `> history:` keeps what the model wrote, the call's arguments
-  included, without the result. A
+  and the calls under `kedi_tool_calls` included, without the results. A
   captured tool is not offered again under `kedi_tool_calls`, and `K-DIRECT-TOOL-RESULT` does
   not warn about it.
-- **Agent mode:** the agent calls its tools as usual, and the capture holds the result of the
-  last call to the tool in that call. A turn that ends before the tool returned gets a
-  correction naming it, as for missing `submit_outputs` fields, within the output retries;
-  after that the statement fails. One call satisfies `@a | @b`. This holds on Pydantic AI,
-  LangChain, Claude, Codex and JSON-RPC bridges, and for calls CodeMode makes. The model writes
-  only the other fields: with `> codemode:` `submit_outputs`, code submits those, and a call to
-  the tool from code counts.
+- **Agent mode:** the agent calls its tools as usual, and the capture holds what the tool
+  returned in its last call issued in that call: of two calls in one turn, the later one,
+  whichever finishes first. It is the tool's own value, also when artifacts give the model a
+  reference to a large one. A turn that ends before the tool returned gets a correction naming
+  it, as for missing `submit_outputs` fields, within the output retries; after that the
+  statement fails with the same error on every adapter: `Required tool get_time was not called`,
+  or `did not complete successfully (get_time: <error>)`. Each capture is its own requirement:
+  one call satisfies `@a | @b`, and a tool can satisfy several captures. This holds on Pydantic
+  AI, LangChain, Claude, Codex and JSON-RPC bridges, and for calls CodeMode makes. A subagent
+  child, or a run started inside a tool, is not bound by the call's captures. The model writes
+  only the other fields: with `> codemode:` `submit_outputs`, code submits those, a call to the
+  tool from code counts, and `finalize()` raises until the captured tools returned.
 - `@` names any tool `> use:` gives: a Kedi procedure, a Python function bound in the
   environment, or, in agent mode, a tool of a Python `kedi.Capability`.
 
 **Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
 `> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
 capabilities (`> capability:`, `> defer:`), history compaction (`compaction_mode: native`)
-and history processors belong to agent mode. A model call that uses one in direct mode fails
-before its request, and the editor reports it (`K-AGENT-ONLY`, `K-ARTIFACTS-AGENT`). Speech
-and drawn images (`[x: Audio] <<`, `[x: Image] <<` on an image model) come from the model's
-own media output and keep their adapter path in both modes, without tools; naming an image a
-tool returned needs agent mode.
+and history processors belong to agent mode, and so do an adapter's own tools,
+instructions computed by functions, `codemode=` and `history_processor=`. A model call that
+uses one in direct mode fails before its request, and the editor reports the directives
+(`K-AGENT-ONLY`, `K-ARTIFACTS-AGENT`). Speech and drawn images (`[x: Audio] <<`, `[x: Image] <<`
+on an image model) come from the model's own media output and keep their adapter path in both
+modes, without tools; in direct mode they retry only what `> retries:` asks for. Naming an
+image a tool returned needs agent mode.
 
 ### Capability Composition
 
@@ -3018,8 +3045,9 @@ This language rename does not change the Python `system=` configuration API.
   - An accepted field is final, and stays accepted across `execute_code` calls.
     Resubmitting it with an equal value returns "already accepted, unchanged";
     a different value raises. An unknown name raises and lists the fields.
-  - `finalize()` returns `True` when every required field is filled and raises
-    listing the missing ones otherwise. When it returns `True`, the run ends
+  - `finalize()` returns `True` when every required field is filled and every
+    tool the call captures (`[x @tool]`) has returned, and raises naming what is
+    missing otherwise. When it returns `True`, the run ends
     after that cell, even if the cell later fails, with no further model
     request: Pydantic AI takes the run's output from the cell, LangChain ends
     the agent, Claude Agent SDK stops after the cell, and Codex App Server ends
@@ -3102,7 +3130,9 @@ This language rename does not change the Python `system=` configuration API.
   - After a failure that ends the sandbox, the snapshot is back at the state
     its last cell left, and the error says so.
   - A snapshot is bound to the `max_memory_bytes` and `max_feed_seconds` it was
-    saved under.
+    saved under: a run under other limits cannot continue it, and the snapshot
+    stays for a run under its own. Closing a conversation frees its snapshots,
+    and a subagent child keeps its sandboxes in a store of its own run.
   - A conversation checkpoint holds the most recently used snapshots whose
     states fit 8 MiB together, so a restored conversation continues them; the
     others expire. This covers the A2A session store and interactive session
