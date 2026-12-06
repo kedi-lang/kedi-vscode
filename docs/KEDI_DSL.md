@@ -293,9 +293,9 @@ A module that imports the package then selects it like a built-in adapter:
 ```
 
 - `kind: agent` declares an agent harness and `kind: adapter` an agent framework. Kedi checks
-  the built adapter's kind and refuses one that differs. A bridge runs agents, so either kind
-  is selected with `> agent:`; `> adapter:` (direct mode) refuses a harness, and a framework
-  bridge cannot make direct requests.
+  the built adapter's kind and refuses one that differs. `> agent:` (agent mode) selects either
+  kind. `> adapter:` (direct mode) refuses a harness and needs a framework that makes direct
+  requests; a JSON-RPC bridge does not, so a bridge is selected with `> agent:`.
 - `command:` launches a JSON-RPC bridge ([JSON-RPC Bridges](https://kedi-lang.github.io/kedi-docs/adapter-development/json-rpc-bridges/)) through `JsonRpcAdapter`. An argument
   that names a regular file of the package's `source` tree is passed as that file's absolute
   path, so `node bridge.mjs` runs the installed `bridge.mjs`. Kedi starts one bridge per
@@ -1975,7 +1975,9 @@ Every model call runs in one of two modes:
   nothing runs as `> adapter: pydantic`): the call is exactly one model request. A template or
   typed invoke asks for one object in the structured output mode the framework uses for the
   model, and Kedi validates it. There are no hidden retries: an answer that does not validate
-  fails the statement with the answer and the validation error. With `> history: enabled`, the
+  fails the statement with the answer and the validation error. A request the provider could
+  not serve (408, 429, a 5xx, a lost connection) is retried and then moves to the `> fallback:`
+  models, as in agent mode, unless its stream has published. With `> history: enabled`, the
   call adds its prompt and the answer's text to the conversation. `[x: Stream[str]] <<`
   streams the request's text.
 - **Agent mode**, `> agent: name`: the call runs as an agent. A framework (`pydantic`,
