@@ -2079,7 +2079,7 @@ writes:
   reference to a large one. A turn that ends before the tool returned gets a correction naming
   it, as for missing `submit_outputs` fields, within the output retries; after that the
   statement fails with the same error on every adapter: `Required tool get_time was not called`,
-  or `did not complete successfully (get_time: <error>)`. Each capture is its own requirement:
+  `was denied (get_time: <reason>)`, or `did not complete successfully (get_time: <error>)`. Each capture is its own requirement:
   one call satisfies `@a | @b`, and a tool can satisfy several captures. This holds on Pydantic
   AI, LangChain, Claude, Codex and JSON-RPC bridges, and for calls CodeMode makes. A subagent
   child, or a run started inside a tool, is not bound by the call's captures. The model writes
