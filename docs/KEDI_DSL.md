@@ -1826,6 +1826,15 @@ comment; every other character is plain text. `=`, `~` and `@` are plain inside 
 of a line they start a return, a type or a procedure. `\=`, `\~` and `\@` stay accepted but are no
 longer needed, and `~~` is two tildes.
 
+Arrows and comparisons are plain text too: `->`, `=>`, `<-`, `<->`, `<=`, `<=>` and `>=`, as in
+`>> Plan: fetch -> parse when <count> >= 3`. A substitution starts with `<` and a name, `<` or a
+backtick, so `<-` and `<=` never start one, and the `>` of `<name>` still closes it:
+`<x>->[y]` is a substitution, an arrow and an output. A `<` or `>` outside these sequences is
+still a delimiter, so `<-name>` and `->>` are errors (the `>` closes nothing). As with `=`, a
+`=>` at the start of a line's text starts a return, so a continuation line that begins with
+`=>` is an error (write `\=\>`) while one that begins with `->` is text. `-\>` and `=\>` stay
+valid.
+
 Escapable characters:
 - `\<` → `<`
 - `\>` → `>`

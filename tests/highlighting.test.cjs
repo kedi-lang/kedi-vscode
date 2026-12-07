@@ -90,3 +90,16 @@ test('comments and fenced Python do not become Kedi directives', () => {
     const { tokens } = grammar.tokenizeLine('>> Please use output and model in the explanation.', INITIAL);
     assert.ok(tokens.filter(t => t.scopes.includes('keyword.control.kedi')).length === 1);
 });
+
+test('arrows and comparisons in template text are not substitutions (kedi#340)', () => {
+    const source = '>> Plan: a <- b, x <= y, x >= y, a -> <name> [out]';
+    const { tokens } = grammar.tokenizeLine(source, INITIAL);
+    const interpolated = text => {
+        const start = source.indexOf(text);
+        return tokens.some(t => t.startIndex < start + text.length && t.endIndex > start
+            && t.scopes.includes('meta.interpolation.kedi'));
+    };
+    for (const text of ['<- b', '<= y', '>= y']) assert.ok(!interpolated(text), text);
+    assert.ok(interpolated('name'));
+});
+
