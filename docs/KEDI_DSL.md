@@ -3742,6 +3742,10 @@ String fields can be plain Kedi strings or inline Python expressions:
 
 ### `> use:` semantics
 
+`> use: name` takes a Kedi procedure, a Python function or callable object, a profile,
+or a capability. A class is callable but is not a tool: `> use:` refuses one by name,
+in a file, in the editor's hover and in a notebook.
+
 Procedures may declare model-facing tool metadata before executable body
 statements. A leading procedure docstring may appear before this declaration:
 
