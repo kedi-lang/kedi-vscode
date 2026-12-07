@@ -5232,6 +5232,10 @@ model with `> model:` in an earlier Kedi cell. Calling `load_dotenv()` inside a
 host Python cell changes only its isolated worker process, not the server that
 owns agent adapters; browser Python cannot read the host project's `.env`.
 
+A function defined in a notebook cell's Python is a `> use:` tool, as in a file:
+the notebook sends its name, docstring and parameters to Kedi, each call runs it
+where it was defined, and module values it changes stay changed for later cells.
+
 Missing native Pydantic AI provider SDKs are installed on demand in the notebook
 server environment, using only the provider group requested by Pydantic AI.
 Other provider groups are not installed. Existing package versions are preserved,
