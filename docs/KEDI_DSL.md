@@ -2950,7 +2950,9 @@ This language rename does not change the Python `system=` configuration API.
   value without `await` (a bare statement, subscripted, iterated, tested,
   formatted, or passed to a builtin) is rejected before any tool runs;
   assigning the call or passing it to `asyncio.gather` leaves it to be awaited
-  later. Calls gathered this way overlap on every adapter: a synchronous tool
+  later in the cell. So is a call assigned only to names the cell never reads,
+  since no later cell can await it. A call the cell never awaited that is still
+  running when the cell ends is cancelled, and the cell fails. Calls gathered this way overlap on every adapter: a synchronous tool
   body runs in a worker thread, so it does not block the others, while tools
   marked sequential still run one at a time. A sandbox error about a coroutine adds the `await` hint and names the
   tools that already ran in that snippet. The sandbox preserves Kedi argument validation, approval,
