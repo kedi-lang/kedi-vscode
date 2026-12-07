@@ -2,6 +2,14 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.4] - Unreleased
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.0, tree-sitter-kedi 0.4.14 and kedi-debugger 0.1.3.
+- Direct and agent mode (Kedi 0.2): the debug launch configuration takes `agent`, next to `adapter`.
+- Highlighting for `> retries:` and `[x @tool]` captures. In the fallback grammar, arrows and comparisons such as `<-` and `<=` no longer start a substitution.
+
 ## [3.3.3] - 2026-11-30
 
 ### Changed
