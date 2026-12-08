@@ -712,6 +712,41 @@ on one that does not, `> session` fails.
 - With `KEDI_PARALLEL=0`, each turn runs where its input is given, and its events wait for the
   loop.
 
+**Realtime sessions.** When the profile's `> model:` is a realtime model Pydantic AI knows
+(`openai/gpt-realtime`, `google/gemini-3.1-flash-live-preview`, `xai/grok-voice-latest`, …), the
+session holds one realtime connection from `> session` to `> close`, and the model speaks:
+
+```kedi
+> profile: voice:
+  > model: openai/gpt-realtime
+  > use: weather
+  > settings:
+      voice: marin
+> session [call]: voice:
+  >> What is the weather in Paris?
+> loop [event]: `call`:
+  > if: `event.audio is not None`:
+    `speaker.play(event.audio)`
+  > if: `event.kind == "turn_complete"`:
+    > close: call
+> close [result]: call
+= `result.text`
+```
+
+- `speech` events carry the model's voice as it speaks: an `AudioChunk` in `event.audio` (PCM16
+  at the model's rate, as `Stream[Audio]` chunks are), or its next words in `event.transcript`.
+  `text` carries what the model said in the reply, whole, and `turn_complete` follows.
+- The model calls the profile's tools during the exchange (a `tool_call` event names each), with
+  the approvals and hooks an agent run applies. Each reply counts as one model request for
+  `> budget:`, and its usage is reported when the reply ends.
+- `> interrupt` cuts the spoken reply off; what the model said of it so far stays in the
+  transcript.
+- Realtime sessions need an adapter with the `sessions` capability (Pydantic AI); any other
+  adapter fails at `> session`, and the editor reports it. A realtime session takes no typed
+  `> output:`, code mode, history processing or model fallback: a realtime model answers turns
+  without Pydantic AI's agent graph.
+- Input is text for now; the model speaks. The connection runs on the invocation's event loop.
+
 ### Substitutions (R-values)
 
 Substitutions insert text into templates using `<...>`:
