@@ -572,8 +572,9 @@ A speech stream has these rules:
   OpenAI audio models, are refused before any request; capture their speech as `[x: Audio]`.
 - **No attachments.** A call with attachments, or with a tool that returns audio, has the model
   name an audio instead of speaking. That does not stream, and is refused too.
-- **It needs `audio_deltas`.** Pydantic AI and LangChain have it. The request counts once,
-  and no request is retried after the first chunk.
+- **It needs `audio_deltas`.** Pydantic AI, LangChain and JSON-RPC bridges that negotiate
+  `audioDeltas` have it. The request counts once, and no request is retried after the first
+  chunk.
 
 The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
 its model requests as for any call, its usage is reported when it ends, and hooks see the
@@ -2328,7 +2329,7 @@ This language rename does not change the Python `system=` configuration API.
   | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models and models that set `kedi_speech`), LangChain (audio models) |
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
   | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain, Claude Agent SDK, Codex |
-  | `audio_deltas` | streams speech; `[x: Stream[Audio]] << ...` streams it, from a model with a `kedi_speech_stream` method | Pydantic AI, LangChain |
+  | `audio_deltas` | streams speech; `[x: Stream[Audio]] << ...` streams it, from a model with a `kedi_speech_stream` method | Pydantic AI, LangChain; JSON-RPC bridges that negotiate `audioDeltas` |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
