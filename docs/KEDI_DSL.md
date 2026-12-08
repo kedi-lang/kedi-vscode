@@ -613,6 +613,32 @@ every field, also one the model left to its default. A structured stream has the
 - **It needs `partial_outputs`.** Pydantic AI has it, in direct and agent mode. No request is
   retried after the first snapshot.
 
+A template's fields can resolve the same way, each as soon as its value closes, when
+`early_fields: enabled` is set in `> settings:` (default disabled):
+
+```kedi
+> settings:
+  early_fields: enabled
+>> The topic of <<ticket>> is [topic] and its priority is [priority: int].
+>> Draft a reply about <topic>.
+```
+
+The second template needs only `topic`, so it starts as soon as `topic` has closed in the first
+answer, before `priority` is written. Every field still has its value when the call ends, and
+nothing else changes. The rules:
+
+- **Disabled changes nothing.** Without the setting no request streams, and each template
+  resolves all its fields when its call ends, as it always did.
+- **Only where it can help.** Fields resolve early only in the parallel engine, outside a
+  conversation (with `> history: enabled` the next turn waits for this one anyway), on an
+  adapter with `partial_outputs`, and only for fields the model writes: not an `@` capture, a
+  media field or a field CodeMode code submits. Elsewhere the setting is ignored.
+- **A field that resolved stays.** An output correction cannot change it, and the call's value
+  keeps it.
+- **No retry after the first early field.** A request or call that fails after a field has
+  resolved is not repeated, since another call may already use that field; the call's other
+  fields fail with its error.
+
 The call is an ordinary text (`invoke`) call, or a typed (`produce`) one for `Stream[Report]`:
 history records its value, `> budget:` counts its model requests as for any call, its usage is
 reported when it ends, and hooks see the value. Once the first chunk has arrived, Kedi never
@@ -2369,7 +2395,7 @@ This language rename does not change the Python `system=` configuration API.
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
   | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain, Claude Agent SDK, Codex |
   | `audio_deltas` | streams speech; `[x: Stream[Audio]] << ...` streams it, from a model with a `kedi_speech_stream` method | Pydantic AI, LangChain; JSON-RPC bridges that negotiate `audioDeltas` |
-  | `partial_outputs` | streams the fields of a typed output as they finish; `[x: Stream[Report]] << ...` streams them | Pydantic AI |
+  | `partial_outputs` | streams the fields of a typed output as they finish; `[x: Stream[Report]] << ...` streams them, and `early_fields: enabled` resolves a template's fields early | Pydantic AI |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
@@ -2932,7 +2958,7 @@ This language rename does not change the Python `system=` configuration API.
 
   | Adapter | Settings |
   |---|---|
-  | Kedi (every adapter) | `context_limit`, `media_limit`, `request_retries`, `tool_reason`, `voice` |
+  | Kedi (every adapter) | `context_limit`, `early_fields`, `media_limit`, `request_retries`, `tool_reason`, `voice` |
   | Pydantic AI | `decision_boolean_threshold`, `decision_tool_call_threshold`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_tokens`, `parallel_tool_calls`, `presence_penalty`, `response_cache`, `response_cache_ttl`, `seed`, `service_tier`, `stop_sequences`, `temperature`, `thinking`, `timeout`, `tool_choice`, `top_p` |
   | LangChain | `api_key`, `base_url`, `callbacks`, `configurable_fields`, `configurable_prefix`, `decision_boolean_threshold`, `decision_tool_call_threshold`, `disable_streaming`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_retries`, `max_tokens`, `metadata`, `model_kwargs`, `organization`, `parallel_tool_calls`, `presence_penalty`, `rate_limiter`, `reasoning`, `reasoning_effort`, `response_cache`, `response_cache_ttl`, `seed`, `stop`, `stop_sequences`, `stream_usage`, `streaming`, `tags`, `temperature`, `timeout`, `tool_choice`, `top_p` |
   | Claude | `allowed_tools`, `cwd`, `disallowed_tools`, `env`, `fallback_model`, `max_budget_usd`, `max_turns`, `permission_mode`, `tools` |
