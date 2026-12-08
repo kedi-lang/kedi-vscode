@@ -737,8 +737,10 @@ session holds one realtime connection from `> session` to `> close`, and the mod
   at the model's rate, as `Stream[Audio]` chunks are), or its next words in `event.transcript`.
   `text` carries what the model said in the reply, whole, and `turn_complete` follows.
 - The model calls the profile's tools during the exchange (a `tool_call` event names each), with
-  the approvals and hooks an agent run applies. Each reply counts as one model request for
-  `> budget:`, and its usage is reported when the reply ends.
+  the approvals and hooks an agent run applies; each turn's input goes through the adapter's
+  `user_prompt_submit` hooks, as a call's prompt does. Each reply counts as one model request for
+  `> budget:`; its usage is reported, and Kedi traces it as an agent call (`run_agent`), when the
+  reply ends.
 - `> interrupt` cuts the spoken reply off; what the model said of it so far stays in the
   transcript.
 - Realtime sessions need an adapter with the `sessions` capability (Pydantic AI); any other
