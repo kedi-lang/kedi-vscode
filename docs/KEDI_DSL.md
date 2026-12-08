@@ -662,6 +662,54 @@ streams, and only a raw capture streams: a type without fields (`Stream[int]`), 
 field, a procedure return or a nested type (`list[Stream[Commentary]]`) cannot, and Kedi and the
 editor refuse them.
 
+### Sessions
+
+A session is an open-ended exchange with a model: it takes input as it goes and says things back,
+until the program closes it. `> session [call]: profile:` opens one with its first input, a single
+`>>` template; `> send` gives it more input; a `> loop` over the handle reads what happens, one
+`SessionEvent` at a time; and `> close [result]: call` ends it and binds its `SessionResult`:
+
+```kedi
+> profile: helper:
+  > instructions: Be brief.
+> session [chat]: helper:
+  >> Greet the user.
+> loop [event]: `chat`:
+  > if: `event.kind == "turn_complete" and done()`:
+    > close: chat
+  > if: `event.kind == "turn_complete" and not done()`:
+    > send: chat:
+      >> <next_line()>
+> close [result]: chat
+= `result.text`
+```
+
+Each input is one turn. A text session runs a turn as an ordinary call with the profile (its model,
+tools, budget, usage and hooks), in a conversation of the session's own: the model sees the
+session's earlier turns, whatever `> history:` says, and the program's own calls never see them.
+
+- **Events.** `event.kind` is `text` (the model's text for a turn, in `event.text`),
+  `turn_complete`, `interrupted` (a turn cut short) or `error` (a turn failed, in `event.error`;
+  the session stays open). Each event is read once: a later `> loop` continues where the last one
+  stopped.
+- **The loop ends when the session ends.** Close it from the loop, on a `turn_complete`, or the
+  loop waits for more. A name bound inside a loop body does not outlive the loop, so close it
+  there with `> close: chat` and bind the result after the loop; closing a closed session again
+  only binds its result.
+- **`> interrupt: chat:`** cuts the running turn short and gives its input as the next turn;
+  input waiting behind the running turn is dropped. `> close` cuts a running turn short too. A
+  turn cut short or failed stays in the result's transcript, but not in the session's
+  conversation.
+- **The result.** `result.transcript` lists each `SessionTurn` (`speaker`, `user` or `model`, and
+  `text`), and `result.text` is the model's last text.
+- **A session belongs to its invocation,** as a task does. One the program never closed is closed
+  when the invocation ends, and the invocation fails. Interrupting the program, as Kedi Notebook's
+  interrupt does, ends its sessions.
+- **Session input is text**, like `> send` input: no output captures and no references
+  (`<<x>>`).
+- With `KEDI_PARALLEL=0`, each turn runs where its input is given, and its events wait for the
+  loop.
+
 ### Substitutions (R-values)
 
 Substitutions insert text into templates using `<...>`:
