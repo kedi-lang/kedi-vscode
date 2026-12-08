@@ -534,7 +534,8 @@ as it sends it:
 ```
 
 Each chunk is a `str` whose size depends on the provider (a token, a word, a batch); do not
-rely on it. Only visible text streams: thinking, tool-call arguments and hidden reasoning
+rely on it. ``> show: `story` `` prints the chunks on one line as they arrive and ends the line
+when the stream ends, also when it fails. Only visible text streams: thinking, tool-call arguments and hidden reasoning
 never do, and a subagent's text is its own. The value is the final answer. In a call without
 tools, the chunks join into the value; with tools, the chunks also carry the text the model
 says before each tool call, so they need not. Only the call's own model requests stream;
@@ -591,7 +592,8 @@ negotiate `events`). Any other adapter fails before the call, and the editor rep
 With `KEDI_PARALLEL=0`, calls run one at a time, so a stream's chunks are read after its call
 has ended. An input in the Kedi REPL waits for its calls before it ends, so a stream shown in a
 later input replays its chunks; the REPL shows every call's commentary while it runs anyway
-(see Terminal REPL). Kedi Notebook shows a cell's output when the cell finishes.
+(see Terminal REPL). A Kedi Notebook cell works the same way and shows its output as it prints
+it, so a stream shown in the cell that makes its call appears as it arrives.
 
 `Stream[Commentary]`, `Stream[str]` and `Stream[Audio]` are, for now, the only streams, and only
 a raw capture streams: a template field, a procedure return or a nested type
