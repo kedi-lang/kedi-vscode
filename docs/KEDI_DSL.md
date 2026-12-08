@@ -543,6 +543,38 @@ request is retried or sent to a fallback model, since readers have already seen 
 A raw text stream needs the `text_deltas` capability: Pydantic AI, LangChain, Claude Agent
 SDK and Codex. Claude Agent SDK asks for partial messages only for such a call.
 
+A `Stream[Audio]` capture streams speech while the model speaks. It needs `> import: media`:
+
+```kedi
+> import: media
+[speech: Stream[Audio]] << Read the release notes aloud.
+> loop [chunk]: `speech`:
+    `player.write(chunk.data)`
+```
+
+Each chunk is an `AudioChunk` with three fields:
+
+- `data`: bytes;
+- `sample_rate`: an int;
+- `format`: `"pcm16"` or `"mp3"`.
+
+`pcm16` data is signed 16-bit little-endian mono PCM with no header. Each chunk holds whole
+samples, so it plays as it arrives, and chunks join by concatenation. Kedi re-frames what the
+provider sends at sample boundaries. `mp3` data is an opaque slice of an MP3 stream.
+
+The value is the speech as `Audio`, exactly what `[speech: Audio] <<` gives: WAV for `pcm16`,
+MP3 for `mp3`. `> show:` shows that value once the stream ends, rather than each chunk.
+
+A speech stream has these rules:
+
+- **Only some models stream.** A model streams speech only through its own `kedi_speech_stream`
+  method, as a package's text-to-speech model can. Realtime models, and LangChain's Gemini and
+  OpenAI audio models, are refused before any request; capture their speech as `[x: Audio]`.
+- **No attachments.** A call with attachments, or with a tool that returns audio, has the model
+  name an audio instead of speaking. That does not stream, and is refused too.
+- **It needs `audio_deltas`.** Pydantic AI and LangChain have it. The request counts once,
+  and no request is retried after the first chunk.
+
 The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
 its model requests as for any call, its usage is reported when it ends, and hooks see the
 value. Once the
@@ -560,9 +592,9 @@ has ended. An input in the Kedi REPL waits for its calls before it ends, so a st
 later input replays its chunks; the REPL shows every call's commentary while it runs anyway
 (see Terminal REPL). Kedi Notebook shows a cell's output when the cell finishes.
 
-`Stream[Commentary]` and `Stream[str]` are, for now, the only streams, and only a raw capture
-streams: a template field, a procedure return or a nested type (`list[Stream[Commentary]]`)
-cannot, and Kedi and the editor refuse them.
+`Stream[Commentary]`, `Stream[str]` and `Stream[Audio]` are, for now, the only streams, and only
+a raw capture streams: a template field, a procedure return or a nested type
+(`list[Stream[Commentary]]`) cannot, and Kedi and the editor refuse them.
 
 ### Substitutions (R-values)
 
@@ -2296,6 +2328,7 @@ This language rename does not change the Python `system=` configuration API.
   | `audio_output` | `[speech: Audio] << ...` returns speech | Pydantic AI (realtime models and models that set `kedi_speech`), LangChain (audio models) |
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
   | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain, Claude Agent SDK, Codex |
+  | `audio_deltas` | streams speech; `[x: Stream[Audio]] << ...` streams it, from a model with a `kedi_speech_stream` method | Pydantic AI, LangChain |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
