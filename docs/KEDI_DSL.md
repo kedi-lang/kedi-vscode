@@ -703,7 +703,8 @@ on one that does not, `> session` fails.
   turn cut short or failed stays in the result's transcript, but not in the session's
   conversation.
 - **The result.** `result.transcript` lists each `SessionTurn` (`speaker`, `user` or `model`, and
-  `text`), and `result.text` is the model's last text.
+  `text`), and `result.text` is the model's last text. A realtime session's transcript comes from
+  the session's history as it closed: what each side said, in order, cut replies included.
 - **A session belongs to its invocation,** as a task does. One the program never closed is closed
   when the invocation ends, and the invocation fails. Interrupting the program, as Kedi Notebook's
   interrupt does, ends its sessions.
@@ -738,16 +739,20 @@ realtime; `realtime: disabled` makes it a text session whatever the model:
 
 - `speech` events carry the model's voice as it speaks: an `AudioChunk` in `event.audio` (PCM16
   at the model's rate, as `Stream[Audio]` chunks are), or its next words in `event.transcript`.
-  `text` carries what the model said in the reply, whole, and `turn_complete` follows.
+  `text` carries what the model said in the reply, whole. `turn_complete` follows once the model
+  has answered everything given so far: input sent while it answers is answered in the same
+  turn.
   `transcript` carries what the user said, heard from audio input, when the model transcribes
   it.
 - The model calls the profile's tools during the exchange (a `tool_call` event names each), with
   the approvals and hooks an agent run applies; each turn's input goes through the adapter's
-  `user_prompt_submit` hooks, as a call's prompt does. Each reply counts as one model request for
-  `> budget:`, and so does each response that answers a tool's result; a refused one ends the
-  session with the budget's error. A reply's usage is reported, and Kedi traces it as an agent
-  call (`run_agent`), when it ends.
-- `> interrupt` cuts the spoken reply off; what the model said of it so far stays in the
+  `user_prompt_submit` hooks, as a call's prompt does. Each model response is a request for
+  `> budget:`: one the program's input asks for is admitted before the input goes out; the others
+  (after a tool's result, to speech, or started by the model itself) are counted when the turn
+  ends, and a refusal ends the session with the budget's error. Each reply's usage is reported,
+  and Kedi traces it as an agent call (`run_agent`); usage the provider reports as the session
+  ends counts too.
+- `> interrupt` cuts the spoken reply off; what the model had said when it stopped stays in the
   transcript. It needs a model that supports interruption; otherwise it fails, and `> send`
   queues the input instead. When the user speaks over the model, its reply is cut the same way,
   with an `interrupted` event.
@@ -759,7 +764,9 @@ realtime; `realtime: disabled` makes it a text session whatever the model:
   rate and channel count) is a spoken turn: Kedi sends it at the model's rate, and a second of
   silence after it lets the model's voice activity detection end the turn. A referenced
   `Stream[Audio]` is heard live, as its chunks arrive (PCM16 chunks only). The turn's text and
-  images go first, as context. A realtime session takes text, audio and images, by content.
+  images go first, as context, and a referenced text value goes as a note (`city: Paris`). A
+  realtime session takes text, audio and images, by content; an image needs words or audio
+  beside it, and a value holding media is refused.
 - The connection runs on the invocation's event loop.
 
 ### Substitutions (R-values)
