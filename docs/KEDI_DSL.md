@@ -687,6 +687,8 @@ until the program closes it. `> session [call]: profile:` opens one with its fir
 Each input is one turn. A text session runs a turn as an ordinary call with the profile (its model,
 tools, budget, usage and hooks), in a conversation of the session's own: the model sees the
 session's earlier turns, whatever `> history:` says, and the program's own calls never see them.
+The profile's adapter must keep a conversation (stateful history, as `> history: enabled` needs);
+on one that does not, `> session` fails.
 
 - **Events.** `event.kind` is `text` (the model's text for a turn, in `event.text`),
   `turn_complete`, `interrupted` (a turn cut short) or `error` (a turn failed, in `event.error`;
