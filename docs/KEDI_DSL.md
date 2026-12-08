@@ -739,14 +739,16 @@ session holds one realtime connection from `> session` to `> close`, and the mod
 - The model calls the profile's tools during the exchange (a `tool_call` event names each), with
   the approvals and hooks an agent run applies; each turn's input goes through the adapter's
   `user_prompt_submit` hooks, as a call's prompt does. Each reply counts as one model request for
-  `> budget:`; its usage is reported, and Kedi traces it as an agent call (`run_agent`), when the
-  reply ends.
+  `> budget:`, and so does each response that answers a tool's result; a refused one ends the
+  session with the budget's error. A reply's usage is reported, and Kedi traces it as an agent
+  call (`run_agent`), when it ends.
 - `> interrupt` cuts the spoken reply off; what the model said of it so far stays in the
-  transcript.
+  transcript. It needs a model that supports interruption; otherwise it fails, and `> send`
+  queues the input instead.
 - Realtime sessions need an adapter with the `sessions` capability (Pydantic AI); any other
-  adapter fails at `> session`, and the editor reports it. A realtime session takes no typed
-  `> output:`, code mode, history processing or model fallback: a realtime model answers turns
-  without Pydantic AI's agent graph.
+  adapter fails at `> session`, and the editor reports it. A realtime model answers turns without
+  Pydantic AI's agent graph, so a profile with `> output:`, `> codemode:` or `> fallback:` fails at
+  `> session`, and no history processing runs.
 - Input is text for now; the model speaks. The connection runs on the invocation's event loop.
 
 ### Substitutions (R-values)
