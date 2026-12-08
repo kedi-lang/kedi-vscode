@@ -577,27 +577,64 @@ A speech stream has these rules:
   `audioDeltas` have it. The request counts once, and no request is retried after the first
   chunk.
 
-The call is an ordinary text (`invoke`) call: history records its value, `> budget:` counts
-its model requests as for any call, its usage is reported when it ends, and hooks see the
-value. Once the
-first chunk has arrived, Kedi never restarts the call, since readers have already seen that
-chunk. Recovery inside the agent's run still applies: an adapter's request retries and
+A `Stream[Report]` capture, for a type with fields, streams its output's fields as the model
+writes them:
+
+```kedi
+~Report(title, risks: list[str], score: int)
+[report: Stream[Report]] << Review <<diff>>.
+> loop [snap]: `report`:
+    `print(snap.ready_fields())`
+= `report.score`
+```
+
+Each chunk is a `StreamSnapshot` of the fields that have finished so far, published each time
+fields finish. A field finishes when its value has closed in the model's output, the next field
+or the end of the object follows it, and the value validates against the field's type. Only
+top-level fields stream: a list or a nested object finishes when it closes.
+
+- `snap.title` gives a finished field's value: the value the field has in the `Report`. A field
+  still streaming raises `FieldNotStreamed`, a `LookupError`; a name the type does not have
+  raises `AttributeError`.
+- `snap.is_ready("title")` tells whether a field has finished, and `snap.ready_fields()` lists
+  the finished fields in the order they finished.
+- ``> show: `report` `` prints each field once, as it finishes: `str(snap)` gives the fields
+  that snapshot added, one `name: value` line each.
+
+The value is the `Report`, exactly what `[report: Report] <<` gives, and the last snapshot holds
+every field, also one the model left to its default. A structured stream has these rules:
+
+- **A field that streamed stays.** When the output fails validation and the model corrects it,
+  the correction fills the fields that had not streamed. A field that had streamed keeps the
+  value readers saw, and the `Report` is validated again with it.
+- **Fields stream from the output call.** A model that writes its output as text (native or
+  prompted output) streams it the same way in direct mode; in agent mode, its fields arrive with
+  the last snapshot.
+- **It needs `partial_outputs`.** Pydantic AI has it, in direct and agent mode. No request is
+  retried after the first snapshot.
+
+The call is an ordinary text (`invoke`) call, or a typed (`produce`) one for `Stream[Report]`:
+history records its value, `> budget:` counts its model requests as for any call, its usage is
+reported when it ends, and hooks see the value. Once the first chunk has arrived, Kedi never
+restarts the call, since readers have already seen that chunk. Recovery inside the agent's run still applies: an adapter's request retries and
 fallback models retry only the failing model request, so no chunk repeats. A failure the run
 does not recover from ends the stream. Its error is raised when a `> loop` over the stream
 has read the chunks before it, and when the value is read.
 
-A stream needs an adapter that publishes its commentary (the `stream_events` capability:
-Pydantic AI, LangChain, the Claude Agent SDK, Codex, ACP and A2A, and JSON-RPC bridges that
-negotiate `events`). Any other adapter fails before the call, and the editor reports it.
+A `Stream[Commentary]` needs an adapter that publishes its commentary (the `stream_events`
+capability: Pydantic AI, LangChain, the Claude Agent SDK, Codex, ACP and A2A, and JSON-RPC
+bridges that negotiate `events`); each other stream needs the capability its rules name. Any
+other adapter fails before the call, and the editor reports it.
 With `KEDI_PARALLEL=0`, calls run one at a time, so a stream's chunks are read after its call
 has ended. An input in the Kedi REPL waits for its calls before it ends, so a stream shown in a
 later input replays its chunks; the REPL shows every call's commentary while it runs anyway
 (see Terminal REPL). A Kedi Notebook cell works the same way and shows its output as it prints
 it, so a stream shown in the cell that makes its call appears as it arrives.
 
-`Stream[Commentary]`, `Stream[str]` and `Stream[Audio]` are, for now, the only streams, and only
-a raw capture streams: a template field, a procedure return or a nested type
-(`list[Stream[Commentary]]`) cannot, and Kedi and the editor refuse them.
+`Stream[Commentary]`, `Stream[str]`, `Stream[Audio]` and `Stream[Report]` are, for now, the only
+streams, and only a raw capture streams: a type without fields (`Stream[int]`), a template
+field, a procedure return or a nested type (`list[Stream[Commentary]]`) cannot, and Kedi and the
+editor refuse them.
 
 ### Substitutions (R-values)
 
@@ -2332,6 +2369,7 @@ This language rename does not change the Python `system=` configuration API.
   | `stream_events` | publishes completed commentary; `[x: Stream[Commentary]] << ...` streams it | Pydantic AI, LangChain, Claude, Codex, ACP, A2A; JSON-RPC bridges that negotiate `events` |
   | `text_deltas` | streams raw visible text; `[x: Stream[str]] << ...` streams it | Pydantic AI, LangChain, Claude Agent SDK, Codex |
   | `audio_deltas` | streams speech; `[x: Stream[Audio]] << ...` streams it, from a model with a `kedi_speech_stream` method | Pydantic AI, LangChain; JSON-RPC bridges that negotiate `audioDeltas` |
+  | `partial_outputs` | streams the fields of a typed output as they finish; `[x: Stream[Report]] << ...` streams them | Pydantic AI |
 - `> model: name` — set the active model for subsequent procedure captures (plain
   name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
   a Codex-authenticated Responses model on Python 3.11+ through the optional
