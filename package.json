@@ -2,7 +2,7 @@
   "name": "kedi",
   "displayName": "Kedi Programming Language",
   "description": "Kedi language support: highlighting, diagnostics, completion, navigation and formatting, plus running, testing and debugging .kedi programs.",
-  "version": "3.3.4",
+  "version": "3.3.5",
   "publisher": "kedi-lang",
   "license": "MIT",
   "icon": "icon.png",

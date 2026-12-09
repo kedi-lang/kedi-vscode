@@ -2,6 +2,12 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.5] - Unreleased
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.3: a realtime session sends recorded audio at the pace it plays.
+
 ## [3.3.4] - 2026-12-09
 
 ### Changed
