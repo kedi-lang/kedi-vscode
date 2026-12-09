@@ -763,9 +763,10 @@ realtime; `realtime: disabled` makes it a text session whatever the model:
   Pydantic AI's agent graph, so a profile with `> output:`, `> codemode:` or `> fallback:` fails at
   `> session`, and no history processing runs.
 - **Audio input.** A turn with a referenced `Audio` value (`>> <<clip>>`, 16-bit PCM WAV of any
-  rate and channel count) is a spoken turn: Kedi sends it at the model's rate, and a second of
-  silence after it lets the model's voice activity detection end the turn. A referenced
-  `Stream[Audio]` is heard live, as its chunks arrive (PCM16 chunks only). The turn's text and
+  rate and channel count) is a spoken turn: Kedi sends it at the model's rate, in 20 ms frames
+  no faster than it plays (as a microphone would), and 1.5 s of silence after it lets the
+  model's voice activity detection end the turn. A referenced `Stream[Audio]` is heard live,
+  as its chunks arrive (PCM16 chunks only), at the same pace. The turn's text and
   images go first, as context, and a referenced text value goes as a note (`city: Paris`). A
   realtime session takes text, audio and images, by content; an image needs words or audio
   beside it, and a value holding media is refused.
