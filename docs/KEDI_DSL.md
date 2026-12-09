@@ -512,8 +512,8 @@ answer, a `str`, exactly what `[answer] << ...` returns. `<answer>`, Python (`` 
 in an expression) and every other ordinary read wait for that value. Two readers take the
 chunks instead, as they arrive:
 
-- ``> show: `answer` `` prints each chunk as it arrives and continues when the call ends. It
-  shows the commentary only; read the value with `<answer>`.
+- ``> show: `answer` `` prints each chunk as it arrives, one line per chunk, and continues when
+  the call ends. It shows the commentary only; read the value with `<answer>`.
 - ``> loop [piece]: `answer`: `` runs once per chunk, in arrival order. `piece` is a
   `Commentary`: `<piece>` and `str(piece)` give its text, as does `piece.text`.
 
@@ -534,11 +534,12 @@ as it sends it:
 ```
 
 Each chunk is a `str` whose size depends on the provider (a token, a word, a batch); do not
-rely on it. ``> show: `story` `` prints the chunks on one line as they arrive and ends the line
-when the stream ends, also when it fails. Only visible text streams: thinking, tool-call arguments and hidden reasoning
+rely on it. ``> show: `story` `` prints the chunks as they arrive, one line per model message,
+and ends the line when the stream ends, also when it fails. Only visible text streams: thinking, tool-call arguments and hidden reasoning
 never do, and a subagent's text is its own. The value is the final answer. In a call without
 tools, the chunks join into the value; with tools, the chunks also carry the text the model
-says before each tool call, so they need not. Only the call's own model requests stream;
+says before each tool call, so they need not: the text of the model's next message, after a
+tool call, starts with a `"\n"` chunk of its own, so the messages do not run together. Only the call's own model requests stream;
 every other call keeps its ordinary requests. Once the first chunk has arrived, no model
 request is retried or sent to a fallback model, since readers have already seen its text.
 A raw text stream needs the `text_deltas` capability: Pydantic AI, LangChain, Claude Agent
@@ -828,7 +829,10 @@ example `[ids: set[int]]` or `[lines: list[Line]]`; `list`, `dict`, `Any` and un
 values are checked at run time.
 
 A template is text wherever it appears. `[x] = <proc()>`, `= <proc()>` and an argument such
-as `<f(<g()>)>` all produce text. A native value comes from single-backtick Python only:
+as `<f(<g()>)>` all produce text. A native value comes from single-backtick Python only, and
+only where the backtick stands alone as the whole right-hand side or argument:
+``[v: list[str]] = `items` `` keeps the list, while ``[s] = Total `items` `` binds the text
+`Total ["a","b"]`, as a template would write it:
 
 ```kedi
 [profile: Profile] = `get_profile("Ada")`   # the Profile value
@@ -852,8 +856,9 @@ ID:
 
 ```kedi
 > import: media
+> import: filesystem
 
-[spec] = `read_text("spec.md")`
+[spec] = `read_text_file("spec.md")`
 [cat1: Image] = `image("cat.png")`
 >> Does <<cat1>> match the description in <<spec>>? Compare <<cat1>> carefully. [ok: bool]
 ```
@@ -902,9 +907,10 @@ Does cat1 match the description in spec? Compare cat1 carefully.
 - **Where.** References are valid only in model prompts: `>>` templates (with or without
   output fields), `[x] << ...` and `[x: T] << ...` raw invokes, and `> if:` / `> loop:`
   template conditions, including those that run on decision models, and `> task` prompts,
-  whose attachments go to the child. Anywhere else, such as an initialization, an
-  assignment, a return, `> show:`, `> instructions:`, `> send` or `> interrupt` input or a
-  procedure argument, `<<...>>` is a parse error (`K-REFERENCE-CONTEXT`).
+  whose attachments go to the child, and session input (`> session`, and `> send` or
+  `> interrupt` to a session), whose attachments go to the turn. Anywhere else, such as an
+  initialization, an assignment, a return, `> show:`, `> instructions:`, `> send` to a
+  subagent task or a procedure argument, `<<...>>` is a parse error (`K-REFERENCE-CONTEXT`).
 
 `<cat1>` for an image is a type error, not an attachment: `<...>` always renders text.
 Whether a list of strings is written into the text (`<items>`) or attached as a JSON
@@ -3511,7 +3517,8 @@ each actual model generation, including tool-loop and output-repair turns.
 An attempt is counted when a Kedi-managed tool body starts; each body retry
 counts again. Argument validation and approval denial do not consume attempts.
 Nested procedure and subagent budgets add ceilings without resetting or
-relaxing ancestor ceilings. Budgets do not intercept arbitrary provider calls
+relaxing ancestor ceilings. A `> budget:` that a block sets after some of its requests counts
+those requests too: `request_limit: 1` below the first ask leaves no room for a second. Budgets do not intercept arbitrary provider calls
 made directly from embedded Python or unobservable remote tool executions.
 Fallback model generations are charged separately. With a finite request limit,
 provider SDK retries must be disabled (`max_retries=0`); an enabled or opaque
@@ -3772,7 +3779,10 @@ tools described below. `> workflow: blocking` keeps only a synchronous
 cancel, status or live-input tools, and its children get no channel back to it.
 It suits fan-out work that needs none of those controls and leaves their schemas
 out of every request. `> workflow: dynamic` instead exposes one sequential
-`run_workflow(code: str)` tool, and likewise no live-input tools.
+`run_workflow(code: str)` tool, and likewise no live-input tools. The parent must call it
+before it answers: an answer without a `run_workflow` call is sent back once with "Call
+required tool run_workflow and use its result before you answer.", and a second such
+answer fails the call with `RequiredToolCallError`.
 
 `> workflow:` also takes a block of two sub-directives. `> mode:` holds the mode
 above, and `> tools:` chooses which control tools a delegate-mode model sees besides
