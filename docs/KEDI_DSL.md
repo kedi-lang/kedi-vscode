@@ -698,7 +698,8 @@ on one that does not, `> session` fails.
 - **The loop ends when the session ends.** Close it from the loop, on a `turn_complete`, or the
   loop waits for more. A name bound inside a loop body does not outlive the loop, so close it
   there with `> close: chat` and bind the result after the loop; closing a closed session again
-  only binds its result.
+  only binds its result. The editor warns about a loop over a session with no `> close` of it,
+  and no `=`, in its body (`K-SESSION-LOOP-OPEN`).
 - **`> interrupt: chat:`** cuts the running turn short and gives its input as the next turn;
   input waiting behind the running turn is dropped. `> close` cuts a running turn short too. A
   turn cut short or failed stays in the result's transcript, but not in the session's
@@ -846,7 +847,9 @@ Strings are never converted to other types implicitly: `[n: int] = <count>` is a
 never accept a string (`int`, `float`, `bool`, `bytes`, `None`, `list[...]`, `dict[...]`,
 `set[...]`, a declared `~Type`, or a union or `Optional` of those), the program is rejected
 before it runs and the editor marks the line (`K-TEXT-INIT`); `str`, `Literal[...]`, a union
-with `str`, `Any` and a backtick type are checked when the line runs.
+with `str`, `Any` and a backtick type are checked when the line runs. A copy is rejected the same
+way when its name is certainly text: `` [n: int] = `count` `` after `[count] = 3`, with no other
+binding of `count` in the program. With any other binding, the line is checked when it runs.
 
 ### References (`<<...>>`)
 
