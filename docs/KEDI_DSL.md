@@ -2363,6 +2363,44 @@ be saved in the portable format; judges and their results can. A served program 
 judge there reads values from its parameter defaults rather than from top-level bindings, as a
 procedure does.
 
+### Approval
+
+`> approval:` takes a judge's name besides `allow`, `deny` and a backtick handler. The judge
+decides the calls approval decides, the `mutating` and `sensitive` ones, in place of the CLI's
+question or the default deny; `read_only` calls stay allowed without it:
+
+```kedi
+> judge: safe_action:
+    > adapter: pydantic
+    > model: openai/gpt-5-mini
+    > question: Is this tool call bounded, reversible and clearly within the task?
+    > verdict: bool
+
+> approval: safe_action
+```
+
+- The subject is the call: `{"tool": name, "arguments": {...}, "risk": ...}`, with
+  `"description"` when the tool has one and `"reason"` when tool reasons are enabled. All of it
+  is written by the model, so the question should not trust it.
+- A passing result allows the call. A failing one denies it, and the model reads the judge's
+  name and reason as the denied call's result, never its score or threshold. A wrong yes runs
+  the tool, so phrase the question so that yes is the answer that should run it.
+- A judge that cannot decide stops the run, as an approval handler that raises does.
+- The judge follows a guard's rules: each parameter has a default, and it passes or fails on
+  its own (`bool`, or a `Probability` with a threshold). It cannot edit the arguments; a
+  Python handler can. A backtick that evaluates to a judge works the same way
+  (`` > approval: `safe_action` ``).
+- `allow`, `deny` and `edit` are approval words, so a judge cannot take those names. A name
+  the source does not define is looked up when the approval runs, so a misspelled
+  `> approval: alow` fails then, not when the program is parsed.
+
+A `pre_tool_use` guard and an approval judge differ in what they decide. A guard rates every
+call, `read_only` ones included, and can only stop it; a call it lets through still goes to
+approval. An approval judge rates only the risky calls, and allowing them is its job. A guard
+with `> approval: allow` comes close to an approval judge, but judges every read-only call
+too. Approval spans record the judge as `kedi.approval.mechanism = "judge"`. A session whose
+approval is a judge cannot be saved in the portable format, as with any dynamic handler.
+
 ## Agent Profiles and Tools
 
 Kedi routes LLM calls through adapters. Use `> adapter:`, `> agent:`,
@@ -2908,7 +2946,8 @@ This language rename does not change the Python `system=` configuration API.
   `risk`, adapter metadata, and tool metadata. It must return
   `ApprovalDecision.allow()`, `ApprovalDecision.deny()`, or
   `ApprovalDecision.edit({...})`. `edit` is available only from a handler;
-  `> approval: edit` is invalid.
+  `> approval: edit` is invalid. A judge's name lets that judge decide the call instead
+  (`> approval: safe_action`; see [Judges](#approval)).
 
   The bundled `helpers` module provides an LLM-backed handler that uses the
   active model to classify intrinsic risk and allow or deny the call:
