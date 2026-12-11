@@ -2388,7 +2388,7 @@ question or the default deny; `read_only` calls stay allowed without it:
 - A judge that cannot decide stops the run, as an approval handler that raises does.
 - The judge follows a guard's rules: each parameter has a default, and it passes or fails on
   its own (`bool`, or a `Probability` with a threshold). It cannot edit the arguments; a
-  Python handler can. A backtick that evaluates to a judge works the same way
+  Python handler can. A judge's name in backticks works the same way
   (`` > approval: `safe_action` ``).
 - `allow`, `deny` and `edit` are approval words, so a judge cannot take those names. A name
   the source does not define is looked up when the approval runs, so a misspelled
