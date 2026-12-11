@@ -2238,8 +2238,8 @@ Members:
   must be `bool`, a probability (a float from 0 to 1) or a `Rubric`-annotated number.
 - `> threshold:` — where a result passes: a number (a probability, or a backtick rubric's level
   index), a level name of a rubric block, or a backtick expression. A `bool` verdict takes none:
-  it passes when true. A threshold on a rubric's lowest level is an error, since every verdict
-  would pass.
+  it passes when true. A threshold at the bottom of the scale (0, or a rubric's lowest level) is
+  an error, since every verdict would pass.
 - `> adapter:`, `> model:`, `> effort:`, `> settings:` — the judge's request configuration.
   No other member is allowed; a judge has no tools.
 
@@ -2254,8 +2254,8 @@ The call returns a `JudgeResult` (a built-in type: `[check: JudgeResult] = ...`)
 
 - `verdict` — the answer: `True`/`False`, the probability, or the nearest rubric level's name
   (a fractional rubric score rounds half up).
-- `score` — the verdict on 0-1: a bool is 0 or 1, a probability is itself, a rubric score is
-  divided by its top level.
+- `score` — the verdict on 0-1: a bool is 0 or 1 (on a decision model, its probability), a
+  probability is itself, a rubric score is divided by its top level.
 - `passed` — `verdict >= threshold` on the verdict's own scale (a rubric's raw score against the
   threshold level's index, so 1.4 passes at level 1 and 0.9 does not). Reading it on a judge
   without a threshold raises an error naming the judge.
@@ -2312,7 +2312,9 @@ procedures, profiles), except in a capability, and belongs to agent mode:
   threshold.
 
 Guards run after every hook of their event, tool-local ones included, and `> hooks: disabled`
-does not lift them. A guard that cannot judge denies too: a judge error stops the run, and a
+does not lift them. A run a hook handler starts skips its hooks, which would recurse into the
+running chain, but not its guards. In a session, every turn goes through `user_prompt_submit`,
+also a turn without text, with what it attaches. A guard that cannot judge denies too: a judge error stops the run, and a
 prompt with attachments does not pass (the hook event carries only their summaries). A guard's
 judge takes nothing but the subject, so each of its parameters needs a default, and it must
 decide on its own: a threshold, or a `bool` verdict. The parser checks both for a judge the
@@ -2321,9 +2323,10 @@ does not define (an import's, an earlier cell's) is checked when the guard runs.
 it delegates to; a profile's own guards stay with that profile, as hooks do. The adapter must
 support the event (ACP and A2A have only `user_prompt_submit`); the editor reports a guard the
 selected adapter cannot hold (`K-ADAPTER-GUARDS`). A session whose profile has guards cannot
-be saved; judges and their results can. A served program (A2A) and an `@eval` run no top-level
-statement, so a judge there reads values from its parameter defaults rather than from
-top-level bindings, as a procedure does.
+be saved in the portable format; judges and their results can. A served program (A2A) and an
+`@eval` run no top-level statement: only the guards inside a served profile hold it, and a
+judge there reads values from its parameter defaults rather than from top-level bindings, as a
+procedure does.
 
 ## Agent Profiles and Tools
 
