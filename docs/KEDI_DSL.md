@@ -2169,7 +2169,8 @@ Rules:
 - `> test_data: NAME:` (optional) supplies rows preferred over same-named training rows by `--eval`. The command reports one selected score, not both. During optimization these rows are validation data used for candidate selection.
 - `> metric: metric_name(NAME):` iterates automatically over the dataset named `NAME`, binding the dataset name as a variable for each item.
 - Only one metric per `@eval` suite is allowed. Multiple metrics will raise a parse error.
-- Per-example results can be: `bool` (mapped to 1.0/0.0), `float`, or `(score, feedback)`.
+- Per-example results can be: `bool` (mapped to 1.0/0.0), `float`, `(score, feedback)`, or a
+  [judge](#judges)'s `JudgeResult` (its score, with its reason as feedback).
 
 #### Dataset Item Format
 
@@ -2198,6 +2199,129 @@ Dataset items can follow two conventions:
     return 1.0 if int(pred) == expected['answer'] else 0.0
     ```
 ````
+
+## Judges
+
+A judge rates a subject with one typed model request. Define it at top level with
+`> judge: name:` or `> judge: name(params):`:
+
+```kedi
+> import: decisions:
+  Probability
+
+> judge: faithfulness(source: str):
+    > adapter: pydantic
+    > model: typesafe/jev-latest
+    > question: How faithfully does the subject summarize <source>?
+    > verdict: Rubric:
+        Unfaithful: it contradicts the source or invents facts.
+        Partly faithful: minor details are unsupported.
+        Fully faithful: every claim is supported by the source.
+    > threshold: Partly faithful
+
+[article] = Paris is the capital of France.
+[check: JudgeResult] = `faithfulness("Paris is in France.", source=article)`
+> if: `check.passed`:
+    = <`check.verdict`>
+```
+
+Members:
+
+- `> question:` (required) — one line or an indented block of template text. `<name>`
+  substitutions read the judge's parameters and the module's values. It is the question the
+  verdict answers.
+- `> verdict:` (required) — the scale: `bool`, `Probability` (from `> import: decisions`), a
+  backtick type, or a rubric block `> verdict: Rubric:` whose lines are its levels, from worst
+  to best. A level line is `Name: description` (the name ends at the first colon) or a bare
+  `Name`; descriptions take `<name>` substitutions too. The model reads each whole line. A
+  rubric has 2 to 10 levels. A backtick type must be `bool`, a probability (a float from 0
+  to 1) or a `Rubric`-annotated number.
+- `> threshold:` — where a result passes: a number (a probability, or a backtick rubric's level
+  index), a level name of a rubric block, or a backtick expression. A `bool` verdict takes none:
+  it passes when true. A threshold on a rubric's lowest level is an error, since every verdict
+  would pass.
+- `> adapter:`, `> model:`, `> effort:`, `> settings:` — the judge's request configuration.
+  No other member is allowed; a judge has no tools.
+
+A judge is called like a procedure whose first argument is the subject:
+`faithfulness(summary, source=article)`. Parameters bind positionally or by name, are
+type-checked like a procedure's, and may have backtick defaults (`policy: str = `"GDPR"``).
+A parameter cannot be named `subject`. The subject goes to the model by reference, like
+`<<name>>`: an attachment named `subject`, so a judge can rate a long text, a JSON value or an
+image.
+
+The call returns a `JudgeResult` (a built-in type: `[check: JudgeResult] = ...`):
+
+- `verdict` — the answer: `True`/`False`, the probability, or the nearest rubric level's name
+  (a fractional rubric score rounds half up).
+- `score` — the verdict on 0-1: a bool is 0 or 1, a probability is itself, a rubric score is
+  divided by its top level.
+- `passed` — `verdict >= threshold` on the verdict's own scale (a rubric's raw score against the
+  threshold level's index, so 1.4 passes at level 1 and 0.9 does not). Reading it on a judge
+  without a threshold raises an error naming the judge.
+- `reason` — one sentence on the verdict. Generative models give it; decision models (Jev,
+  Laya) give no text, so it is `None` there.
+- `confidence` — a decision model's confidence (for a `bool` verdict, its probability).
+- `threshold` — the threshold on the verdict's scale, or `None`.
+
+`feedback` is the reason, or for a decision model the verdict and its confidence. An
+`@eval` metric may return a `JudgeResult`; Kedi scores it with `score` and `feedback`.
+
+The judge's request is one direct-mode request. It uses the judge's own `> adapter:` and
+`> model:` over the profile where the judge is written; a judge written without a model uses
+the invoking agent's, as a procedure does. Only adapters that make direct requests (Pydantic
+AI, LangChain) can run it: a judge written under `> agent: claude` must name its own
+`> adapter:` and `> model:`. The request runs isolated, as `llm_approval`'s does: no tools,
+hooks, guards, history or artifacts. It is an ordinary managed request, so `> budget:` counts
+it, request observers and telemetry see it, and a decision model leaves decision evidence.
+
+For a decision model the question becomes the field's question and the rubric's levels its
+criteria; a `bool` verdict on Jev passes over `decision_boolean_threshold`. A generative model
+reads the question, the levels with their numbers, and the subject, and answers the verdict
+and the reason.
+
+Each call records a `judge` telemetry span with `kedi.judge.name`, `kedi.judge.verdict`,
+`kedi.judge.score`, `kedi.judge.threshold` and `kedi.judge.passed`; `kedi.judge.reason` only
+where content capture is on.
+
+### Guards
+
+`> guards:` attaches judges to hook events. It is valid where `> hooks:` is (top level,
+procedures, profiles), except in a capability, and belongs to agent mode:
+
+```kedi
+> judge: no_pii:
+    > adapter: pydantic
+    > model: openai/gpt-5-mini
+    > question: Is the subject free of personal data such as emails or phone numbers?
+    > verdict: bool
+
+> profile: support:
+    > agent: claude
+    > guards:
+        user_prompt_submit: no_pii
+        pre_tool_use: no_pii
+```
+
+- `user_prompt_submit` — the judge rates the prompt, as the event's hooks left it. A failing
+  guard denies the prompt: it never reaches the model, and the program gets a
+  `HookDeniedError` naming the guard and its reason.
+- `pre_tool_use` — the judge rates the call, `{"tool": name, "arguments": {...}}`, after the
+  event's hooks and before approval. A failing guard denies the call: the tool never runs, and
+  the model reads the guard's name and reason as the denied call's result, never its score or
+  threshold.
+
+Guards run after every hook of their event, tool-local ones included, and `> hooks: disabled`
+does not lift them. A guard that cannot judge denies too: a judge error stops the run, and a
+prompt with attachments does not pass (the hook event carries only their summaries). A guard's
+judge takes nothing but the subject, so each of its parameters needs a default, and it must
+decide on its own: a threshold, or a `bool` verdict. The parser checks both for judges the
+module defines, and that the name is a judge. A lexical `> guards:` also holds the children
+it delegates to; a profile's own guards stay with that profile, as hooks do. The adapter must
+support the event (ACP and A2A have only `user_prompt_submit`); the editor reports a guard the
+selected adapter cannot hold (`K-ADAPTER-GUARDS`). A session whose profile has guards cannot
+be saved. A served program (A2A) runs no top-level statement, so a judge in it reads values
+from its parameter defaults rather than from top-level bindings.
 
 ## Agent Profiles and Tools
 
@@ -2316,7 +2440,7 @@ writes:
 - `@` names any tool `> use:` gives: a Kedi procedure, a Python function bound in the
   environment, or, in agent mode, a tool of a Python `kedi.Capability`.
 
-**Agent-only directives.** `> hooks:`, `> mcp:`, `> subagent:`, `> max_agents:`,
+**Agent-only directives.** `> hooks:`, `> guards:`, `> mcp:`, `> subagent:`, `> max_agents:`,
 `> workflow:`, `> output:`, `> skills:`, `> codemode:`, `> artifacts:` (when enabled),
 capabilities (`> capability:`, `> defer:`), history compaction (`compaction_mode: native`)
 and history processors belong to agent mode, and so do an adapter's own tools,
