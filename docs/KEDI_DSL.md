@@ -2234,8 +2234,8 @@ Members:
   backtick type, or a rubric block `> verdict: Rubric:` whose lines are its levels, from worst
   to best. A level line is `Name: description` (the name ends at the first colon) or a bare
   `Name`; descriptions take `<name>` substitutions too. The model reads each whole line. A
-  rubric has 2 to 10 levels. A backtick type must be `bool`, a probability (a float from 0
-  to 1) or a `Rubric`-annotated number.
+  rubric has 2 to 10 levels and needs the optional `kedi-decisions` package. A backtick type
+  must be `bool`, a probability (a float from 0 to 1) or a `Rubric`-annotated number.
 - `> threshold:` — where a result passes: a number (a probability, or a backtick rubric's level
   index), a level name of a rubric block, or a backtick expression. A `bool` verdict takes none:
   it passes when true. A threshold on a rubric's lowest level is an error, since every verdict
@@ -2315,13 +2315,15 @@ Guards run after every hook of their event, tool-local ones included, and `> hoo
 does not lift them. A guard that cannot judge denies too: a judge error stops the run, and a
 prompt with attachments does not pass (the hook event carries only their summaries). A guard's
 judge takes nothing but the subject, so each of its parameters needs a default, and it must
-decide on its own: a threshold, or a `bool` verdict. The parser checks both for judges the
-module defines, and that the name is a judge. A lexical `> guards:` also holds the children
+decide on its own: a threshold, or a `bool` verdict. The parser checks both for a judge the
+source defines, and that the name is not one of its procedures or profiles; a name the source
+does not define (an import's, an earlier cell's) is checked when the guard runs. A lexical `> guards:` also holds the children
 it delegates to; a profile's own guards stay with that profile, as hooks do. The adapter must
 support the event (ACP and A2A have only `user_prompt_submit`); the editor reports a guard the
 selected adapter cannot hold (`K-ADAPTER-GUARDS`). A session whose profile has guards cannot
-be saved. A served program (A2A) runs no top-level statement, so a judge in it reads values
-from its parameter defaults rather than from top-level bindings.
+be saved; judges and their results can. A served program (A2A) and an `@eval` run no top-level
+statement, so a judge there reads values from its parameter defaults rather than from
+top-level bindings, as a procedure does.
 
 ## Agent Profiles and Tools
 
