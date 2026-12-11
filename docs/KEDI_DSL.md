@@ -2207,41 +2207,74 @@ A judge rates a subject with one typed model request. Define it at top level wit
 
 ```kedi
 > import: decisions:
-  Probability
+  Rubric
 
 > judge: faithfulness(source: str):
     > adapter: pydantic
     > model: typesafe/jev-latest
     > question: How faithfully does the subject summarize <source>?
-    > verdict: Rubric:
-        Unfaithful: it contradicts the source or invents facts.
-        Partly faithful: minor details are unsupported.
-        Fully faithful: every claim is supported by the source.
-    > threshold: Partly faithful
+    > verdict: `Rubric(["Unfaithful", "Partly faithful", "Fully faithful"])`
+
+> judge: supported(source: str):
+    > adapter: pydantic
+    > model: typesafe/jev-latest
+    > question: Is every claim in the subject supported by <source>?
+    > verdict: bool
 
 [article] = Paris is the capital of France.
-[check: JudgeResult] = `faithfulness("Paris is in France.", source=article)`
+[summary] = Paris is in France.
+[rating: JudgeResult] = `faithfulness(summary, source=article)`
+[check: JudgeResult] = `supported(summary, source=article)`
 > if: `check.passed`:
-    = <`check.verdict`>
+    = <`rating.verdict`>
 ```
+
+A rubric measures how good the subject is; a `bool` decides whether it passes. Evals read a
+rubric's score, and guards and `> if:` read a `bool`'s pass.
 
 Members:
 
 - `> question:` (required) — one line or an indented block of template text. `<name>`
   substitutions read the judge's parameters and the module's values. It is the question the
-  verdict answers.
-- `> verdict:` (required) — the scale: `bool`, `Probability` (from `> import: decisions`), a
-  backtick type, or a rubric block `> verdict: Rubric:` whose lines are its levels, from worst
-  to best. A level line is `Name: description` (the name ends at the first colon) or a bare
-  `Name`; descriptions take `<name>` substitutions too. The model reads each whole line. A
-  rubric has 2 to 10 levels and needs the optional `kedi-decisions` package. A backtick type
-  must be `bool`, a probability (a float from 0 to 1) or a `Rubric`-annotated number.
-- `> threshold:` — where a result passes: a number (a probability, or a backtick rubric's level
-  index), a level name of a rubric block, or a backtick expression. A `bool` verdict takes none:
-  it passes when true. A threshold at the bottom of the scale (0, or a rubric's lowest level) is
-  an error, since every verdict would pass.
+  verdict answers. For a `bool` verdict, phrase it so that yes is the passing answer: "Is the
+  subject free of personal data?", not "Does the subject contain personal data?".
+- `> verdict:` (required) — the scale:
+  - `bool` — yes or no. The result passes when the answer is yes.
+  - `Probability` (from `> import: decisions`) — a number from 0 to 1. It passes at its
+    `> threshold:`.
+  - `` `Rubric([...])` `` — ordered levels, written with the decisions `Rubric` API in
+    backticks (`Annotated[float, Rubric([...])]` works too). A rubric has 2 to 10 levels and
+    needs the optional `kedi-decisions` package. It has no pass or fail: it gives the nearest
+    level and a score.
+  - any other backtick type that is one of these: a type alias, or a `Rubric` built from a
+    Python list (`` `Rubric(LEVELS)` ``).
+- `> threshold:` — where a `Probability` passes: a number above 0, up to 1, or a backtick
+  expression. Only a probability takes one: a `bool` passes when yes, and a rubric does not
+  pass or fail.
 - `> adapter:`, `> model:`, `> effort:`, `> settings:` — the judge's request configuration.
   No other member is allowed; a judge has no tools.
+
+Write a rubric's levels from the worst to the best. The order is the scale: the first level is
+score 0, the last is the top score, and every level in between sits at its place in the list.
+A list written best first reverses every score, and nothing can tell it from a correct one. A
+level is the whole text the model reads and the verdict gives back, so keep levels short
+labels and put what each one means in the question, or keep long levels in a Python list:
+
+````kedi
+```
+LEVELS = [
+    "It contradicts the source or invents facts.",
+    "Minor details are unsupported.",
+    "Every claim is supported by the source.",
+]
+```
+> import: decisions:
+  Rubric
+
+> judge: faithfulness(source: str):
+    > question: How faithfully does the subject summarize <source>?
+    > verdict: `Rubric(LEVELS)`
+````
 
 A judge is called like a procedure whose first argument is the subject:
 `faithfulness(summary, source=article)`. Parameters bind positionally or by name, are
@@ -2252,20 +2285,20 @@ image.
 
 The call returns a `JudgeResult` (a built-in type: `[check: JudgeResult] = ...`):
 
-- `verdict` — the answer: `True`/`False`, the probability, or the nearest rubric level's name
-  (a fractional rubric score rounds half up).
+- `verdict` — the answer: `True`/`False`, the probability, or the nearest rubric level (a
+  fractional rubric score rounds half up, so 1.4 is the second level and 1.5 the third).
 - `score` — the verdict on 0-1: a bool is 0 or 1 (on a decision model, its probability), a
-  probability is itself, a rubric score is divided by its top level.
-- `passed` — `verdict >= threshold` on the verdict's own scale (a rubric's raw score against the
-  threshold level's index, so 1.4 passes at level 1 and 0.9 does not). Reading it on a judge
-  without a threshold raises an error naming the judge.
+  probability is itself, a rubric score is divided by its top level (1.4 of 0-2 is 0.7).
+- `passed` — for a `bool`, the answer; for a `Probability`, `verdict >= threshold`. Reading it
+  on a rubric, or on a probability without a threshold, raises an error naming the judge.
 - `reason` — one sentence on the verdict. Generative models give it; decision models (Jev,
   Laya) give no text, so it is `None` there.
 - `confidence` — a decision model's confidence (for a `bool` verdict, its probability).
-- `threshold` — the threshold on the verdict's scale, or `None`.
+- `threshold` — the probability's threshold, or `None`.
 
 `feedback` is the reason, or for a decision model the verdict and its confidence. An
-`@eval` metric may return a `JudgeResult`; Kedi scores it with `score` and `feedback`.
+`@eval` metric may return a `JudgeResult`; Kedi scores it with `score` and `feedback`, so a
+rubric gives an optimizer a graded score and a reason to learn from.
 
 The judge's request is one direct-mode request. It uses the judge's own `> adapter:` and
 `> model:` over the profile where the judge is written; a judge written without a model uses
@@ -2280,9 +2313,9 @@ criteria; a `bool` verdict on Jev passes over `decision_boolean_threshold`. A ge
 reads the question, the levels with their numbers, and the subject, and answers the verdict
 and the reason.
 
-Each call records a `judge` telemetry span with `kedi.judge.name`, `kedi.judge.verdict`,
-`kedi.judge.score`, `kedi.judge.threshold` and `kedi.judge.passed`; `kedi.judge.reason` only
-where content capture is on.
+Each call records a `judge` telemetry span with `kedi.judge.name`, `kedi.judge.verdict` and
+`kedi.judge.score`, `kedi.judge.threshold` and `kedi.judge.passed` where the result has them,
+and `kedi.judge.reason` only where content capture is on.
 
 ### Guards
 
@@ -2317,9 +2350,11 @@ running chain, but not its guards. In a session, every turn goes through `user_p
 also a turn without text, with what it attaches. A guard that cannot judge denies too: a judge error stops the run, and a
 prompt with attachments does not pass (the hook event carries only their summaries). A guard's
 judge takes nothing but the subject, so each of its parameters needs a default, and it must
-decide on its own: a threshold, or a `bool` verdict. The parser checks both for a judge the
-source defines, and that the name is not one of its procedures or profiles; a name the source
-does not define (an import's, an earlier cell's) is checked when the guard runs. A lexical `> guards:` also holds the children
+pass or fail: a `bool` verdict, or a `Probability` with a threshold. A rubric judge cannot
+guard: its result has no pass or fail, so the first prompt or call it holds stops the run. The
+parser checks a judge the source defines, and that the name is not one of its procedures or
+profiles; a backtick verdict, and a name the source does not define (an import's, an earlier
+cell's), are checked when the guard runs. A lexical `> guards:` also holds the children
 it delegates to; a profile's own guards stay with that profile, as hooks do. The adapter must
 support the event (ACP and A2A have only `user_prompt_submit`); the editor reports a guard the
 selected adapter cannot hold (`K-ADAPTER-GUARDS`). A session whose profile has guards cannot
