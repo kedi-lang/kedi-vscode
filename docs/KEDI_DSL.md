@@ -2309,7 +2309,8 @@ hooks, guards, history or artifacts. It is an ordinary managed request, so `> bu
 it, request observers and telemetry see it, and a decision model leaves decision evidence.
 
 For a decision model the question becomes the field's question and the rubric's levels its
-criteria; a `bool` verdict on Jev passes over `decision_boolean_threshold`. A generative model
+criteria; a `bool` verdict on Jev passes over `decision_boolean_threshold`, which the judge's own
+`> settings:` may set. A generative model
 reads the question, the levels with their numbers, and the subject, and answers the verdict
 and the reason.
 
