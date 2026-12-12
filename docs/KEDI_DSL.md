@@ -2344,6 +2344,14 @@ procedures, profiles), except in a capability, and belongs to agent mode:
   event's hooks and before approval. A failing guard denies the call: the tool never runs, and
   the model reads the guard's name and reason as the denied call's result, never its score or
   threshold.
+- `post_tool_use` — the judge rates the call with its result,
+  `{"tool": name, "arguments": {...}, "result": ...}`, after the event's hooks and before the
+  model reads it. A failing guard withholds the result: the model reads
+  `withheld by guard <name>` in its place, without the judge's reason, which may quote the
+  result. The program's own record of the call keeps the result. A result that holds media is
+  withheld too, as a prompt with attachments is denied. Claude holds every tool result itself,
+  and a JSON-RPC bridge holds its own tools' results: there a failing result stops the run
+  before the model reads it, with a `HookDeniedError`.
 
 Guards run after every hook of their event, tool-local ones included, and `> hooks: disabled`
 does not lift them. A run a hook handler starts skips its hooks, which would recurse into the
@@ -3035,8 +3043,13 @@ This language rename does not change the Python `system=` configuration API.
 
   The supported events are `user_prompt_submit`, `pre_tool_use`,
   `post_tool_use`, `post_tool_use_failure`, and `post_tool_result_failure`. Prompt and pre-tool handlers
-  may return a typed `continue`, `deny`, or `edit` decision. Post handlers are
-  observers and must return `None`. Tool arguments are canonicalized before
+  may return a typed `continue`, `deny`, or `edit` decision. A `post_tool_use`
+  handler may return `PostToolUseDecision.withhold(reason)`: the model reads
+  `reason` as the call's result, and the chain stops there; the program's own
+  record of the call keeps the result. Where the harness holds a result itself
+  (Claude's tools, a JSON-RPC bridge's own tools), a withheld result stops the run
+  before the model reads it. The failure handlers are observers and must return
+  `None`. Tool arguments are canonicalized before
   `pre_tool_use`; an edit is validated again before approval and execution.
   A denied prompt never reaches the model, and a denied tool never executes.
   `post_tool_use_failure` is emitted only after tool execution starts. Its event
@@ -3048,7 +3061,7 @@ This language rename does not change the Python `system=` configuration API.
   trigger an automatic body retry.
 
   Handlers run in registration/source order. Each edit becomes the next
-  handler's input, and denial stops the chain. Adapter-instance handlers run
+  handler's input, and a denial or a withheld result stops the chain. Adapter-instance handlers run
   before lexical/profile handlers. Direct top-level, procedure, and Python API
   hook policy is inherited by subagents as runtime enforcement; hooks declared
   only inside a child profile remain local to that profile.
