@@ -996,7 +996,7 @@ adapters without media input; it does not check which kinds a harness reads.
 Decision models read less. Jev (`typesafe/...`) reads images and text documents: images
 reach TypeSafe as image assets, and Kedi downloads image URLs first. TypeSafe image input
 is experimental and takes PNG or JPEG images of 16 MiB at most, each side 280 to 1568
-pixels ([TypeSafe image limits](https://docs.typesafe.ai/images)); Kedi checks these before the call. Laya reads text documents; its engine checkpoint `laya/vega` (laya 0.5+, PyTorch) also reads one image, audio or video per decision, sent as data with the prompt text as context for each question. Kedi rejects any other attachment for them before the call.
+pixels ([TypeSafe image limits](https://docs.typesafe.ai/images)); Kedi checks these before the call. Laya reads text documents; its engine checkpoint `laya/vega` (laya 0.5+, PyTorch) also reads one image, audio or video per decision, sent as data with the prompt text as context for each question. The Decisions endpoints (`openai-decisions/...`, `google-decisions/...`, `cloudflare-decisions/...`) read images, sent as data. Kedi rejects any other attachment for them before the call.
 
 **Video settings (Gemini).** `video()` and `Video.with_settings()` take a clip's `start` and
 `end` offsets in seconds, `fps` (frames sampled per second, above 0 and at most 24) and
@@ -2292,7 +2292,7 @@ The call returns a `JudgeResult` (a built-in type: `[check: JudgeResult] = ...`)
 - `passed` — for a `bool`, the answer; for a `Probability`, `verdict >= threshold`. Reading it
   on a rubric, or on a probability without a threshold, raises an error naming the judge.
 - `reason` — one sentence on the verdict. Generative models give it; decision models (Jev,
-  Laya) give no text, so it is `None` there.
+  Laya, the Decisions endpoints) give no text, so it is `None` there.
 - `confidence` — a decision model's confidence (for a `bool` verdict, its probability).
 - `threshold` — the probability's threshold, or `None`.
 
@@ -2309,8 +2309,8 @@ hooks, guards, history or artifacts. It is an ordinary managed request, so `> bu
 it, request observers and telemetry see it, and a decision model leaves decision evidence.
 
 For a decision model the question becomes the field's question and the rubric's levels its
-criteria; a `bool` verdict on Jev passes over `decision_boolean_threshold`, which the judge's own
-`> settings:` may set. A generative model
+criteria; a `bool` verdict on a decision model passes over `decision_boolean_threshold` (`0.85`
+unless the judge's own `> settings:` sets it). A generative model
 reads the question, the levels with their numbers, and the subject, and answers the verdict
 and the reason.
 
@@ -2806,10 +2806,31 @@ This language rename does not change the Python `system=` configuration API.
   rather than silently truncating them. Laya and Jev confidence are not
   interchangeable calibrated probabilities.
 
+  The Decisions endpoints Pydantic AI has a decision model for work the same way,
+  with either adapter: `openai-decisions/<model>` (OpenAI's Decisions API;
+  `OPENAI_API_KEY`, and `OPENAI_BASE_URL` for a compatible endpoint),
+  `google-decisions/<model>` (the Gemini API's decisions endpoint; `GOOGLE_API_KEY`)
+  and `cloudflare-decisions/<model>` (Workers AI; `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID`). Kedi sends its questions through Pydantic AI's
+  `DecisionModel.decide()` and keeps its own decision layer, so these models take
+  the same criteria, rubrics, thresholds and decision evidence as Jev and Laya.
+  They need `kedi-decisions` installed. A Pydantic AI decision model passed as an
+  object, as in `PydanticAdapter(OpenAIDecisionsModel(...))`, is used the same way.
+
+  ```kedi
+  > import: decisions:
+    Rubric
+  > judge: faithful(source: str):
+      > adapter: pydantic
+      > model: openai-decisions/gpt-6-luna
+      > question: How faithfully does the subject summarize <source>?
+      > verdict: `Rubric(["Unfaithful", "Partly faithful", "Fully faithful"])`
+  ```
+
   `> import: decisions` exports `Probability`, `Rubric`, `BooleanCriteria`, and
   `ChoiceCriteria`; it does not load weights or select a model. Python callers
-  use `kedi.decisions`. Both providers share these types; only the selected
-  model and its settings change. Both read `decision_boolean_threshold` (strict `probability > threshold`,
+  use `kedi.decisions`. Every decision model shares these types; only the selected
+  model and its settings change. All read `decision_boolean_threshold` (strict `probability > threshold`,
   default `0.85`) and `decision_tool_call_threshold` (default `0.6`).
 
   For decision models, Kedi sends the template as context and asks for decisions

@@ -6,8 +6,10 @@ All notable changes to the Kedi VS Code extension are documented here.
 
 ### Changed
 
-- The managed runtime installs Kedi 0.2.5: a judge on a decision model guards and approves inside an
-  agent run, and a judge or template that names the default model keeps it inside another model's run.
+- The managed runtime installs Kedi 0.2.5: OpenAI's, Google's and Cloudflare's decision models
+  (`openai-decisions/`, `google-decisions/`, `cloudflare-decisions/`); a judge on a decision model
+  guards and approves inside an agent run; a judge or template that names the default model keeps it
+  inside another model's run.
 - The managed runtime installs Kedi 0.2.4 and tree-sitter-kedi 0.4.17: judges, guards and approval
   judges (`> judge:`, `> guards:`, `> approval: <judge>`).
 - The managed runtime installs Kedi 0.2.3: a realtime session sends recorded audio at the pace it plays.
