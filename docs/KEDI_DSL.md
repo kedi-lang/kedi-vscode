@@ -2352,6 +2352,17 @@ procedures, profiles), except in a capability, and belongs to agent mode:
   withheld too, as a prompt with attachments is denied. Claude holds every tool result itself,
   and a JSON-RPC bridge holds its own tools' results: there a failing result stops the run
   before the model reads it, with a `HookDeniedError`.
+- `output` — the judge rates the output a run produced: a template's fields, or a `<<`
+  capture's value (what code submitted, with CodeMode `submit_outputs`). It holds no hook
+  event, so every agent adapter takes it. A failing guard is a correction where the adapter
+  corrects outputs: the model reads `rejected by guard <name>: <reason>` and answers again,
+  within its output retries (`> retries:`). Pydantic AI corrects every output; LangChain,
+  JSON-RPC bridges and WebGPU correct the outputs they validate (LangChain: typed ones). The
+  run's last output must pass, or the call fails with `OutputRejectedError`; on Claude, Codex,
+  ACP and A2A, which take no corrections, that is the first output. The final check reuses the
+  run's verdicts, so a judge reads each output once. An output guard cannot hold a `Stream`
+  capture, which publishes the output before the guard reads it, nor an image or speech
+  output; `early_fields` resolves the fields only after the guard passes the whole output.
 
 Guards run after every hook of their event, tool-local ones included, and `> hooks: disabled`
 does not lift them. A run a hook handler starts skips its hooks, which would recurse into the
