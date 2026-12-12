@@ -1023,7 +1023,7 @@ build media URLs from untrusted input.
 
 **Image output.** `[img: Image] << Draw a cat.` asks the model for an image and binds an
 `Image`, an ordinary media value: reference it (`<<img>>`), `save()` it or show it. An image
-model draws it: with Pydantic AI, an image model (`google:gemini-2.5-flash-image`) or an
+model draws it: with Pydantic AI, an image model (`google/gemini-2.5-flash-image`) or an
 OpenAI Responses model, which gets the image generation tool; with LangChain, a chat model
 whose profile sets `image_outputs` (Gemini image models). Image models take no tools: Kedi's
 artifact tools are left out for them, and a call with `> use:` tools fails before the request.
@@ -1039,7 +1039,7 @@ attaches media.
 **Speech output.** `[speech: Audio] << Read this aloud: <script>` asks the model itself to speak
 and binds an `Audio` (WAV): reference it, `save()` it or play it in Kedi Notebook. Its
 `transcript` holds what the model said, when the model reports it. With Pydantic AI the model must
-be a realtime model (`google:gemini-3.1-flash-live-preview`, `openai:gpt-realtime`): Kedi opens a
+be a realtime model (`google/gemini-3.1-flash-live-preview`, `openai/gpt-realtime`): Kedi opens a
 one-shot realtime session, sends the prompt, keeps the reply's speech and closes the session.
 A request model whose class sets `kedi_speech = True` (a package's text-to-speech model, such as
 `> model: fal/kokoro/american-english` after `> import: fal`) speaks through one ordinary request
@@ -1336,10 +1336,10 @@ Profiles and capabilities may group configuration under deterministic guards:
 > profile: reviewer:
   > adapter: pydantic
   > if: `prefer_quality`:
-    > model: openai:gpt-6.1-sol
+    > model: openai/gpt-6.1-sol
     > effort: high
   > else:
-    > model: openai:gpt-6-luna
+    > model: openai/gpt-6-luna
     > effort: medium
 
 > use: reviewer
@@ -2326,7 +2326,7 @@ procedures, profiles), except in a capability, and belongs to agent mode:
 ```kedi
 > judge: no_pii:
     > adapter: pydantic
-    > model: openai/gpt-5-mini
+    > model: openai/gpt-6-luna
     > question: Is the subject free of personal data such as emails or phone numbers?
     > verdict: bool
 
@@ -2373,7 +2373,7 @@ question or the default deny; `read_only` calls stay allowed without it:
 ```kedi
 > judge: safe_action:
     > adapter: pydantic
-    > model: openai/gpt-5-mini
+    > model: openai/gpt-6-luna
     > question: Is this tool call bounded, reversible and clearly within the task?
     > verdict: bool
 
@@ -2607,14 +2607,14 @@ This language rename does not change the Python `system=` configuration API.
 
 ```kedi
 > adapter: pydantic
-> model: openai:gpt-6-luna
+> model: openai/gpt-6-luna
 > effort: low
 > approval: allow
 > instructions: Answer concisely and avoid extra narration.
 
 > profile: fast:
     > adapter: pydantic
-    > model: openai:gpt-6-luna
+    > model: openai/gpt-6-luna
     > effort: minimal
     > settings:
         temperature: 0.2
@@ -3656,8 +3656,8 @@ environment. No immediately preceding model directive is required.
 
 ```kedi
 > adapter: pydantic
-> model: openai:gpt-6-luna
-> fallback: openai:gpt-6.1-sol
+> model: openai/gpt-6-luna
+> fallback: openai/gpt-6.1-sol
 
 >> The capital of Turkey is [capital: str].
 = <capital>
@@ -3667,8 +3667,8 @@ Use a block for multiple alternatives, in attempt order:
 
 ```kedi
 > fallback:
-    openai:gpt-6.1-sol
-    openai:gpt-6-luna
+    openai/gpt-6.1-sol
+    openai/gpt-6-luna
 ```
 
 Entries are model IDs, not profiles, agents, or adapters. A whole backtick
@@ -5122,10 +5122,10 @@ framework-native model objects. The primary remains the normal `model` argument:
 from kedi.agent_adapter import LangChainAdapter, PydanticAdapter
 
 pydantic_adapter = PydanticAdapter(
-    "openai:gpt-6-luna", fallback_models=["openai:gpt-6.1-sol"], request_retries=2,
+    "openai/gpt-6-luna", fallback_models=["openai/gpt-6.1-sol"], request_retries=2,
 )
 langchain_adapter = LangChainAdapter(
-    "openai:gpt-6-luna", fallback_models=["openai:gpt-6.1-sol"], request_retries=2,
+    "openai/gpt-6-luna", fallback_models=["openai/gpt-6.1-sol"], request_retries=2,
 )
 ```
 
@@ -5494,7 +5494,7 @@ from kedi import AgentMessageEvent, AgentRunStateEvent, observe_agent_events
 from kedi.agent_adapter import PydanticAdapter
 
 events = []
-adapter = PydanticAdapter("openai:gpt-6-luna")
+adapter = PydanticAdapter("openai/gpt-6-luna")
 
 with observe_agent_events(events.append):
     result = asyncio.run(adapter.invoke(prompt="Inspect the parser."))
@@ -5573,9 +5573,9 @@ kedi.configure(
 `adapter=` selects direct mode, `agent=` agent mode:
 
 ```python
-kedi.configure(adapter="pydantic", model="openai:gpt-6-luna")
+kedi.configure(adapter="pydantic", model="openai/gpt-6-luna")
 
-with kedi.context(agent="pydantic", model="openai:gpt-6-luna"):
+with kedi.context(agent="pydantic", model="openai/gpt-6-luna"):
     run_agent_task()
 
 with kedi.context(agent="codex", model="gpt-6.1-sol"):
