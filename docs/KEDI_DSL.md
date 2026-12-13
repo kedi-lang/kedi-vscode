@@ -4998,8 +4998,10 @@ An explicit requirement for profile overrides, tool registration, stateful histo
 subagents checks the capability flag and the protocol's methods on the adapter that serves
 the request, after nested lazy wrappers resolve. Subclassing the protocol provides its
 defaults; for the request methods themselves, an inherited Kedi stub does not count.
-A JSON-RPC bridge is selected only in Kedi source (`> agent: rpc:` with a `command:`); the
-Python API rejects `agent="rpc"` and `adapter="rpc"` when they are given.
+A JSON-RPC bridge has no name to select it by from Python: the Python API rejects
+`agent="rpc"` and `adapter="rpc"` when they are given. Pass a `JsonRpcAdapter(command)`
+instance as `agent=`, or select it in Kedi source (`> agent: rpc:` with a `command:`). A
+program's own `command:` launches its own bridge even when an instance is configured.
 
 Custom adapters must advertise behavior they enforce, not only methods they
 expose:
