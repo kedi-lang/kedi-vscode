@@ -30,6 +30,9 @@ Command-line flags are available through the runtime-owned `args` binding (for e
 configure a different reserved name with `kedi.lang.compiler.environment.CLI_ARGS_IDENTIFIER`
 before compiling a program.
 
+`--name ""` supplies an empty string and a flag without a value supplies `True`.
+Read a flag whose name matches a dictionary method by key: `args["items"]`.
+
 `__debug__` and `__builtins__` cannot be Kedi names (`K-RESERVED-NAME`), wherever a name is
 declared or used: Python code always reads `__debug__` as `True`, and a `__builtins__` binding
 would replace the builtins of every Python expression. Python code itself may use both.
@@ -4382,8 +4385,9 @@ commit. Installation never writes into the current project.
 ### Large values and artifacts
 
 Artifacts keep large generated fields and tool results out of model prompts
-without changing their native Kedi or Python value. They are enabled by
-default and can be configured at top level, inside a procedure, or in a profile.
+without changing their native Kedi or Python value. Agent mode enables them by
+default; direct mode rejects an enabled policy and accepts `artifacts=False`.
+Configure them at top level, inside a procedure, or in a profile.
 
 The artifact contract is attached statically: when the adapter supports it, every
 model request of an enabled profile carries the artifact tools and their
@@ -4842,7 +4846,9 @@ Rules:
 - `model=`, `adapter=`, and `agent=` override the configured backend only for
   that callable. `adapter=` selects direct mode on a framework (`pydantic`,
   `langchain`); `agent=` selects agent mode on a framework or a harness
-  (`claude`, `codex`, `acp`, `a2a`).
+  (`claude`, `codex`, `acp`, `a2a`). The `rpc` bridge is selected in Kedi
+  source with `> agent: rpc:` and an indented `command:` field.
+- Skills, hooks, MCP servers and enabled artifact policies need agent mode.
 - `requires=` on `query` and `bind` accepts canonical adapter capability names.
   Unknown names are rejected when the decorator is configured; unsupported
   capabilities fail before that callable performs model I/O.
@@ -5630,9 +5636,10 @@ with kedi.context(agent="codex", model="gpt-6.1-sol"):
 ```
 
 `adapter=` takes a framework (`pydantic`, `langchain`); `agent=` takes a framework or a
-harness (`claude`, `codex`, `acp`). Passing both is an error, and so is a harness instance
+harness (`claude`, `codex`, `acp`, `a2a`). Passing both is an error, and so is a harness instance
 passed as `adapter=`. A program's own `> adapter:` or `> agent:` overrides the configured mode
-in its scope.
+in its scope. The `rpc` bridge is selected in Kedi source with `> agent: rpc:` and an
+indented `command:` field.
 
 If no backend is passed explicitly, `configure()` reads `KEDI_AGENT` or
 `KEDI_ADAPTER` after loading `.env`; the two variables are mutually exclusive.
@@ -6126,6 +6133,7 @@ with kedi.context(approval=protect_writes):
 from kedi import McpServerSpec
 
 kedi.configure(
+    agent="pydantic",
     mcp_servers=[
         McpServerSpec(transport="http", url="http://127.0.0.1:8000/mcp"),
     ]
