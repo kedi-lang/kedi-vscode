@@ -5048,6 +5048,8 @@ Rules:
 - The bound function body is ignored.
 - `reload=True` rereads and reparses the file on each call when the source hash
   changes. Without `reload=True`, the file is read when the decorator runs.
+  The response key tracks the bound file. After editing only an imported
+  module, clear the response cache or use `cache=False`.
 - `bind` accepts the same profile override parameters as `query`: `model`,
   `adapter`, `agent`, `system`, `effort`, `settings`, `tools`, `env`,
   `mcp_servers`, `approval`, `skills`, `artifacts`, `conversation`, and
@@ -6218,10 +6220,13 @@ kedi.clear_cache()
 `cache_info()` returns the number of parse and response cache entries.
 `clear_cache()` clears both memory caches. Response caching is opt-in with
 `cache=True`; parse caching is always source-hash based. Each cache retains at
-most 1,024 entries and evicts the oldest inserted entry when full. Response
-keys include argument values, container contents, and instance attributes or
-slots, including container-subclass state. Objects without readable instance
-state use process-local identity tokens. Cached results are copied where
+most 1,024 entries and evicts the oldest inserted entry when full. The key
+covers what the program receives, in its order (tools, bound arguments with
+their defaults, registered types, the environment; container iteration order;
+which arguments share an object), plus the resolved backend and profile,
+fallback models and guards included. Execution limits such as
+`loop_iteration_limit` are not part of it, and changes between calls to objects
+keyed by identity (a `deque`, a callable instance) are not seen. Cached results are copied where
 possible so one caller cannot mutate another caller's cached value.
 
 ## Telemetry
