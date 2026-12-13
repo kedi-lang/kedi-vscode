@@ -4996,7 +4996,8 @@ An adapter instance passed to `configure`, `context`, `query` or `bind` needs `k
 `produce`; `direct_sync` for `adapter=`); a method a request does not use may be missing.
 An explicit requirement for profile overrides, tool registration, stateful history or
 subagents checks the capability flag and the protocol's methods on the adapter that serves
-the request, after nested lazy wrappers resolve; Kedi's own protocol stubs do not count.
+the request, after nested lazy wrappers resolve. Subclassing the protocol provides its
+defaults; for the request methods themselves, an inherited Kedi stub does not count.
 A JSON-RPC bridge needs its `command:`; without one the request fails saying so.
 
 Custom adapters must advertise behavior they enforce, not only methods they
