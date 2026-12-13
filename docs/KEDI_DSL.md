@@ -4849,6 +4849,8 @@ Rules:
   `langchain`); `agent=` selects agent mode on a framework or a harness
   (`claude`, `codex`, `acp`, `a2a`). The `rpc` bridge is selected in Kedi
   source with `> agent: rpc:` and an indented `command:` field.
+- A scope that does not name a model keeps the enclosing scope's model, also for an
+  adapter instance.
 - Each entry into a `context()` restores the previous configuration on exit, including
   a reused scope object and concurrent tasks. An active `session()` owns its conversation
   and cannot be entered again until it exits.
