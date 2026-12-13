@@ -2743,8 +2743,8 @@ This language rename does not change the Python `system=` configuration API.
   | `partial_outputs` | streams the fields of a typed output as they finish; `[x: Stream[Report]] << ...` streams them, and `early_fields: enabled` resolves a template's fields early | Pydantic AI |
   | `sessions` | `> session` with a realtime model: one live connection, spoken replies, audio input | Pydantic AI |
 - `> model: name` — set the active model for subsequent procedure captures (plain
-  name or `` `expression` ``). With the Pydantic adapter, `codex/<model>` selects
-  a Codex-authenticated Responses model on Python 3.11+ through the optional
+  name or `` `expression` ``). With the Pydantic or LangChain adapter, `codex/<model>`
+  selects a Codex-authenticated Responses model on Python 3.11+ through the optional
   `kedi[codex-model]` extra. Run `codex login` before using this model family:
 
   ```kedi
