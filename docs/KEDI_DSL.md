@@ -2019,10 +2019,10 @@ Nested procedures capture outer scope:
 ```kedi
 @outer(x):
   [y] = <x>-suffix
-  
+
   @inner():
     = Captured: <y>
-  
+
   = <inner()>
 ```
 
@@ -2126,7 +2126,7 @@ Each template output becomes an opaque **promise** until its value is actually n
 @test: get_cities:
   > case: singapore:
     `assert "Singapore" in get_cities("Singapore")`
-  
+
   > case: multiple:
     ```
     cities = get_cities("Japan")
@@ -2673,7 +2673,7 @@ This language rename does not change the Python `system=` configuration API.
 - `> adapter: name` — run following model calls in the current lexical scope in
   direct mode, one request each, on a framework adapter. Built-in framework
   shortnames are `pydantic` and `langchain`; `pydantic` is the default. The former DSPy runtime adapter lives separately at
-  https://github.com/kedi-lang/dspy-adapter; GEPA still uses DSPy through `kedi[dspy]`.
+  https://github.com/kedi-lang/dspy-adapter. GEPA evaluates the program through Kedi.
 - `> agent: name` — run following model calls in the current lexical scope in
   agent mode, on a framework's agent loop (`pydantic`, `langchain`) or a
   harness. Built-in harness shortnames are `claude`, `codex`, `acp`, `a2a`, and
@@ -6469,12 +6469,12 @@ Mark specific template spans in a procedure for optimization using the `> optimi
   > optimize: parse_problem:
     >> Given the math problem: <problem>
     Parse it and extract: [num1: int] and [num2: int] and [operator: str]
-  
+
   # Another span to optimize
   > optimize: compute_result:
     >> Calculate <num1> <operator> <num2>.
     The answer is: [answer: int]
-  
+
   = `answer`
 ````
 
@@ -6487,6 +6487,30 @@ Rules:
   3. An optimizer selected via `--optimizer` (default: `mock`; select `gepa` explicitly)
 - The optimizer uses training data to improve prompts iteratively.
 - Test data (if provided) participates in validation and candidate selection. Keep separate untouched final evaluation data to measure generalization.
+
+### GEPA evaluation
+
+Install `kedi[gepa]` and run `kedi program.kedi --optimize --optimizer gepa`.
+Each candidate prepends a literal instruction to the typed template. Input
+references, media and output captures stay intact. For each row Kedi runs
+the metric once with its input and expected value. The metric calls the
+procedure and returns a score with optional feedback. Rows run in order.
+Failures score zero and supply error feedback.
+
+The target uses its normal model unless `--optimizer-model` or
+`KEDI_OPTIMIZER_MODEL` overrides that span. Other calls keep their own
+settings. Reflection receives rendered prompts, media summaries, outputs or
+errors, scores and feedback. It runs on a separate Pydantic or LangChain
+adapter using the runtime model by default. For harnesses it uses Pydantic.
+Set `--optimizer-reflection-model` to select a compatible text model.
+
+Kedi saves each winning prefix before searching the next span and applies
+earlier winners during that search. For `program.kedi`, the result files are
+`program.kedi.optimized.json` and `program.kedi.optimized_scores.json`.
+Resume a search by repeating the command, increasing
+`--optimizer-max-metric-calls` to extend the budget per span. Old DSPy
+checkpoints are incompatible. Back up both files and `program.kedi.gepa/`
+before using `--optimizer-fresh`, which deletes them.
 
 ## Evolve Groups
 
@@ -6634,16 +6658,16 @@ def format_result(value):
 @search(query: str, limit: int) -> SearchResult:
   >> Searching for "<query>" with limit <limit>...
   List relevant items for query "<query>" as [results: list[str]]
-  
+
   # Python block for computation (note proper indentation!)
   [score: float] = ```
   # Calculate relevance score
   return min(1.0, len(results) / limit)
   ```
-  
+
   # Side-effect Python line
   `print(f"Found {len(results)} results")`
-  
+
   # Return native SearchResult object
   = `SearchResult(query=query, score=score, items=results[:limit])`
 
@@ -6651,7 +6675,7 @@ def format_result(value):
 @analyze(topic: str):
   # Call with native int argument
   [result: SearchResult] = `search(topic, max_items)`
-  
+
   # Conditional logic in Python (properly indented with procedure)
   [status] = ```
   if result.score > threshold:
@@ -6659,7 +6683,7 @@ def format_result(value):
   else:
       return "Poor"
   ```
-  
+
   # Multiline return with continuation
   = Report complete for <topic> \
     with <`len(result.items)`> items \
