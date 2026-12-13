@@ -2117,7 +2117,7 @@ Each template output becomes an opaque **promise** until its value is actually n
 - **Async hosts keep their executor.** Async queries and bindings run their synchronous bodies in Kedi's own worker pool, so the host loop's default executor stays free for providers that offload sync calls to it. Each host loop gets its own pool. In a forked child, compile programs again: a program compiled before the fork keeps its parent's engine.
 - **Counts are positive integers.** `max_workers` and `loop_iteration_limit` accept an `int` or an `IntEnum`; zero, negative, fractional and boolean values are rejected.
 - **`max_workers` is process-global per size.** The thread pool is shared across runs and cached by worker count; the first `parallel(max_workers=N)` for a given `N` creates that pool and subsequent requests for the same `N` reuse it.
-- **Adaptive job manager (opt-in, advanced).** `JobManagerEngine` layers AIMD concurrency, transient-error retry with backoff + jitter, and a circuit breaker on top of the thread engine for real rate-limited backends. It is not wired through the public `parallel()` surface yet — construct it explicitly via `compile_program(engine=...)` if you need it.
+- **Adaptive job manager (opt-in, advanced).** `JobManagerEngine` layers AIMD concurrency, transient-error retry with backoff + jitter, and a circuit breaker on top of the thread engine for real rate-limited backends. It is not wired through the public `parallel()` surface yet — construct it explicitly via `compile_program(engine=...)` if you need it. Its circuit breaker counts failed attempts but is checked when a job is admitted: once open it refuses new jobs, running jobs keep their retries, and only a success closes it.
 
 ## Testing and Evaluation
 
@@ -2446,7 +2446,9 @@ Every model call runs in one of two modes:
   typed invoke asks for one object in the structured output mode the framework uses for the
   model, and Kedi validates it. There are no hidden retries: an answer that does not validate
   fails the statement with the answer and the validation error, unless `> retries: n` sends it
-  back with the error up to `n` times. A request the provider could
+  back with the error up to `n` times. Output calls repeated with the same arguments are one
+  answer; calls with different arguments are an invalid answer (Kedi never picks one; with `early_fields`, a field
+  already released while the first call streamed keeps its value). A request the provider could
   not serve (408, 429, a 5xx, a lost connection) is retried and then moves to the `> fallback:`
   models, as in agent mode, unless its stream has published. With `> history: enabled`, the
   call adds its prompt and the answer's text to the conversation. `[x: Stream[str]] <<`
