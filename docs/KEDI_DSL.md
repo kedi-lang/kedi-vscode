@@ -5654,7 +5654,10 @@ when the block exits. It supports both sync and async context managers.
 runtime. Values, procedures, types, imports, profiles, directives, conversation
 state, and artifacts remain available to later fragments. A procedure is defined
 under the directives of the fragments before it, as at that point of a file.
-Earlier fragments are not concatenated or replayed:
+Earlier fragments are not concatenated or replayed. A fragment rejected by
+validation changes nothing, so its source name stays free and the session can
+still be saved; one that fails during compilation can leave partial state and
+blocks saving:
 
 ```python
 import kedi
