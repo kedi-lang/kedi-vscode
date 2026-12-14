@@ -2176,6 +2176,10 @@ Rules:
 - Only one metric per `@eval` suite is allowed. Multiple metrics will raise a parse error.
 - Per-example results can be: `bool` (mapped to 1.0/0.0), `float`, `(score, feedback)`, or a
   [judge](#judges)'s `JudgeResult` (its score, with its reason as feedback).
+- Each row, like each `@test` case and each optimization row, runs on the compiled program but
+  starts with an empty conversation history and artifact inventory: it never sees another
+  row's prompts, answers or artifacts. Calls inside one row share history as in an ordinary
+  run, and imported modules keep their own.
 
 #### Dataset Item Format
 
