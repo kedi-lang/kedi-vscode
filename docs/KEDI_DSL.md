@@ -3829,7 +3829,7 @@ profiles as direct children:
     Investigates one focused question and reports its findings.
     ###
     > agent: pydantic
-    > model: openrouter:google/gemini-3-flash-preview
+    > model: openrouter/google/gemini-3-flash-preview
     > instructions: Inspect the evidence before answering.
     > output: ResearchReport
     > use: web_search
@@ -5637,7 +5637,7 @@ Configure defaults once:
 
 ```python
 kedi.configure(
-    model="openrouter:google/gemini-3-flash-preview",
+    model="openrouter/google/gemini-3-flash-preview",
     agent="pydantic",
     system="Use tools when they are relevant.",
     effort="low",
