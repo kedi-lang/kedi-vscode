@@ -3171,6 +3171,15 @@ This language rename does not change the Python `system=` configuration API.
   and cache identities remain append-only within a cache epoch: ordinary
   artifact release or expiry never deletes or reorders prior messages.
 
+  On Anthropic models a typed output belongs to the cached prefix: its schema
+  goes at the head of the request, as an output tool or as
+  `output_config.format`. A conversation turn that asks for other fields than
+  the turn before therefore reads nothing from the prompt cache, however long
+  the shared history is, and on Pydantic AI it also writes a new cache entry at
+  1.25 times the input price. Turns that ask for the same fields, and text
+  turns, read the history from the cache. When a conversation keeps resending a
+  long document, keep each turn's output fields the same, or ask for text.
+
   Direct-provider prefix caching follows each provider's native contract:
 
   | Provider | Kedi integration |
@@ -3796,6 +3805,8 @@ made directly from embedded Python or unobservable remote tool executions.
 Fallback model generations are charged separately. With a finite request limit,
 provider SDK retries must be disabled (`max_retries=0`); an enabled or opaque
 provider retry policy is rejected before generation rather than undercounted.
+Kedi disables them on every model it builds from an ID (`> model:`,
+`> fallback:`); a native model passed in from Python needs `max_retries=0`.
 CodeMode control calls do not count as application tool attempts; each nested
 application body and each of its retries counts once on both framework adapters.
 
@@ -3806,12 +3817,20 @@ would not fit the model's context window, without sending it. The estimate is
 deliberately conservative: text counts one token per byte, which is three to
 four times the real count for English text. A request is admitted while the
 estimate stays within 85% of the context window minus a 16,384-token output
-reserve. With the default 200,000-token window that is 153,616 estimated
-tokens, about 150 KB of prompt, history and tool definitions.
+reserve.
 
-On Pydantic AI and LangChain, `context_limit` in `> settings:` sets the window
-in tokens for the requests in its scope (at least 32,768). Set it to the
-model's real context window to send larger documents or longer histories:
+On Pydantic AI and LangChain the window is the model's own when Kedi knows it:
+a LangChain model's profile names it, and for a Pydantic AI model Kedi reads it
+from genai-prices, the price data Pydantic AI already uses. Claude Opus 5.5,
+Sonnet 5.5 and Haiku 5.5 have 1,000,000 tokens. For a model Kedi does not know,
+including one behind a provider prefix genai-prices does not list (such as
+`codex/`), the window is 200,000 tokens: 153,616 estimated tokens, about 150 KB
+of prompt, history and tool definitions.
+
+`context_limit` in `> settings:` sets the window in tokens for the requests in
+its scope (at least 32,768), over the model's known window. Set it to the
+model's real context window when Kedi does not know it, to send larger
+documents or longer histories:
 
 ```kedi
 > settings:
