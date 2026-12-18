@@ -1195,9 +1195,17 @@ annotations describe the corresponding item, value, or union branch:
 
 `Annotated[type]` still resolves as `type`, but the LSP warns because no
 description metadata was provided. The description must be the first metadata
-argument you write; metadata inherited from a type alias such as `Probability`
-may precede it. Other string metadata is ignored. Computed Python annotations
-retain non-string Pydantic validation metadata and Jev criteria.
+argument you write; validation metadata in backticks, such as
+`` `Constraints(...)` ``, and metadata inherited from a type alias such as
+`Probability` may precede it. A description written after any other metadata is
+dropped, and other string metadata is ignored. Computed Python annotations retain
+non-string Pydantic validation metadata and Jev criteria.
+
+The LSP warns about what Kedi cannot use: a description that is not first, a
+second string, and metadata that is neither a string nor a backtick expression,
+such as a bare type or a number. It never warns about a backtick expression in a
+metadata position, with or without a description beside it, and never evaluates
+one.
 
 ```kedi
 >> Extract the customer as [name: Annotated[str, "Full customer name"]].
