@@ -2091,6 +2091,11 @@ Notes:
   error names the character and its column and gives the escape, for example
   `'<' at column 14 is never closed; write '\<' for a literal '<'`. Such text is almost always a
   typo for `<field>` or `[output]`, so it is never sent to the model as written.
+- A `<` or `[` with a partner but whose content is not a substitution or an output capture is an
+  error too, as in `[0-9]+`, `a < b and a > c` or `</tag>`. The error names the outermost such
+  delimiter and its escape: `'[' at column 9 starts an output capture, such as [name] or
+  [name: Type], and what follows is not one; write '\[' for a literal '['`.
+- `> auto:` spec lines are template text and follow the same rules (see AI-Generated Procedures).
 - **Whitespace preservation**: Regular whitespace (spaces) at the beginning and end of template strings are trimmed, but escaped whitespace characters (`\t`, `\n`, and `\s`) are preserved even at the boundaries. For example, `= \tTab at start\n` will preserve the leading tab and trailing newline.
 
 ## Concurrency and Non-Blocking Templates
@@ -6671,6 +6676,11 @@ Define procedure signatures with an explicit `> auto:` block (replaces the old i
   > auto:
     Takes a list of text documents and produces a concise summary that preserves key information while reducing length by 80%
 ```
+
+Spec lines are template text: `<`, `>`, `[`, `]` and backticks are syntax there, as in a `>>`
+line, so `matches [0-9]+` or `when a < b` is an error that names the delimiter and its escape.
+Rephrase such text (`a run of digits`, `when a is less than b`) or escape it (`\[0-9\]+`,
+`a \< b`). The generator reads each spec line as written, escapes included.
 
 The system will:
 1. Generate test cases based on the specification
