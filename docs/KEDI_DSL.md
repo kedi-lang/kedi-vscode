@@ -3320,10 +3320,8 @@ This language rename does not change the Python `system=` configuration API.
   message identity and cache generation.
 
   Kedi also contains an adapter-neutral, deterministic history processor and
-  transactional checkpoint foundation for future Kedi-owned compaction. The
-  semantic summarizer that will produce those checkpoints is tracked in
-  [issue #80](https://github.com/kedi-lang/kedi/issues/80); `kedi` is not yet a
-  public `compaction_mode` value.
+  transactional checkpoint foundation for future Kedi-owned compaction; `kedi`
+  is not yet a public `compaction_mode` value.
 
   Tool calls and tool results remain native causal messages in adapter history;
   Kedi does not flatten them into user-prompt text. `stateful_history` means an
@@ -5361,10 +5359,19 @@ results, protected-barrier crossings, changed current request tails, and removal
 or mutation of pending/provider-required records before model I/O. Callback
 failures do not fall back to unprocessed history.
 
-Atomic groups currently represent user/assistant cycles, including their tool
-exchanges. Only entire eligible groups can be removed, reordered within protected
-boundaries, or replaced by native text summaries. The callback cannot selectively
-remove individual tool exchanges from the ongoing user cycle; `history_archive=`
+Signed reasoning from OpenAI Responses, Gemini, Bedrock Converse and other
+providers is provider-required and pins its group. Anthropic thinking does not:
+a finished group whose replies carry it may be removed whole, though the callback
+can neither edit such a reply nor add one. In LangChain this covers ChatAnthropic
+replies, which name their provider. Anthropic binds each thinking block to every
+message before it, so after an accepted edit Kedi drops the Anthropic thinking
+from the first changed message on, the open tool turn included, and drops a reply
+left empty. The history archive does the same after its checkpoint.
+
+Atomic groups represent user/assistant cycles, including their tool exchanges.
+In the running cycle, the prompt and each finished tool exchange are groups of
+their own. Only entire eligible groups can be removed, reordered within
+protected boundaries, or replaced by native text summaries; `history_archive=`
 provides exact archival for long tool loops. Serialized message dictionaries are
 rejected. Deep copying preserves native classes and typed tool payloads, but an
 enabled no-op still has copying/inspection overhead. Cancelling a sync callback
