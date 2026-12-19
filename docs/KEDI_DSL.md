@@ -6687,6 +6687,11 @@ The system will:
 2. Implement the procedure iteratively until tests pass
 3. Cache the implementation in `source.cache.kedi`
 
+The generator is told that each argument is validated against its annotation before the body
+runs, so its tests pass only values the annotations admit. When every stage fails, the error
+names each failed procedure and its last failure (which step failed, and for failing tests the
+first one with its error), also under `--quiet`.
+
 Cache blocks become reusable only after tests pass and a completion marker is
 written. Provisional or older unmarked blocks are regenerated. Exceptions and
 cancellation clean up only the affected procedure's incomplete block; other
