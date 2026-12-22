@@ -3184,10 +3184,10 @@ This language rename does not change the Python `system=` configuration API.
   goes at the head of the request, as an output tool or as
   `output_config.format`. A conversation turn that asks for other fields than
   the turn before therefore reads nothing from the prompt cache, however long
-  the shared history is, and on Pydantic AI it also writes a new cache entry at
-  1.25 times the input price. Turns that ask for the same fields, and text
-  turns, read the history from the cache. When a conversation keeps resending a
-  long document, keep each turn's output fields the same, or ask for text.
+  the shared history is, and it also writes a new cache entry at 1.25 times
+  the input price. Turns that ask for the same fields, and text turns, read
+  the history from the cache. When a conversation keeps resending a long
+  document, keep each turn's output fields the same, or ask for text.
 
   Direct-provider prefix caching follows each provider's native contract:
 
