@@ -453,7 +453,11 @@ For completion models, the runtime sends stable field-filling rules in a
 `<TemplateInstructions>` instruction section, separately from the user message's
 field list and rendered template. When tools, MCP, or skills are enabled, evidence
 and tool-use boundaries appear in a sibling `<ToolCallInstructions>` section.
-Neither section replaces scoped user instructions. The generated completion
+Neither section replaces scoped user instructions. In a conversation on a harness
+(`> agent: claude` or `> agent: codex`), the `<TemplateInstructions>` section comes
+at the head of the request's own message instead: a harness session keeps one set of
+instructions, and a section that only typed turns carry would start a new session at
+every switch between a text turn and a typed turn. The generated completion
 output schema also describes capture values as replacements, not completed
 templates; full sentences remain valid when a field requests them. This does
 not change output types, provider output mode, or returned values. Raw invokes,
