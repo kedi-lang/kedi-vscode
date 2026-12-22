@@ -2,6 +2,17 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.6] - Unreleased
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.6: a program run from the command line has artifacts on by
+  default; `> auto:` tells the generator the parameter contract and names a failure's cause; a
+  misused delimiter names its escape; a failure stops the jobs that have not started; fixes for
+  Claude models (thinking under a changed system prompt, one harness session per conversation, tool
+  arguments read as JSON). Backtick metadata in an `Annotated[...]` parameter is no longer reported
+  as ignored.
+
 ## [3.3.5] - 2026-12-13
 
 ### Changed
