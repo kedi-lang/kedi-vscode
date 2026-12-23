@@ -1031,9 +1031,10 @@ build media URLs from untrusted input.
 **Image output.** `[img: Image] << Draw a cat.` asks the model for an image and binds an
 `Image`, an ordinary media value: reference it (`<<img>>`), `save()` it or show it. An image
 model draws it: with Pydantic AI, an image model (`google/gemini-2.5-flash-image`) or an
-OpenAI Responses model, which gets the image generation tool; with LangChain, a chat model
-whose profile sets `image_outputs` (Gemini image models). Image models take no tools: Kedi's
-artifact tools are left out for them, and a call with `> use:` tools fails before the request.
+OpenAI Responses model (`openai/gpt-6-luna`), which gets the image generation tool; with
+LangChain, a chat model whose profile sets `image_outputs` (Gemini image models). Image models
+take no tools: Kedi's artifact tools are left out for them, and a call with `> use:` tools fails
+before the request.
 Any other model names an image of its request instead (see Media in outputs below), and an
 OpenAI Responses model may draw or name one when there is one to name. A model that cannot draw
 fails before the
@@ -2771,9 +2772,22 @@ This language rename does not change the Python `system=` configuration API.
   | `partial_outputs` | streams the fields of a typed output as they finish; `[x: Stream[Report]] << ...` streams them, and `early_fields: enabled` resolves a template's fields early | Pydantic AI |
   | `sessions` | `> session` with a realtime model: one live connection, spoken replies, audio input | Pydantic AI |
 - `> model: name` — set the active model for subsequent procedure captures (plain
-  name or `` `expression` ``). With the Pydantic or LangChain adapter, `codex/<model>`
-  selects a Codex-authenticated Responses model on Python 3.11+ through the optional
-  `kedi[codex-model]` extra. Run `codex login` before using this model family:
+  name or `` `expression` ``). With the Pydantic or LangChain adapter, `openai/<model>`
+  uses OpenAI's Responses API, the one where its newer models take tools while they
+  reason; Kedi asks for a typed answer through a tool call too.
+
+  - OpenAI stores what the Responses API answers by default. `store: false` in
+    `> settings:` turns that off.
+  - `openai-chat/<model>` uses Chat Completions and `openai-responses/<model>` the
+    Responses API, on any server.
+  - Where `OPENAI_BASE_URL` names another server with OpenAI's API (vLLM, Ollama, a
+    proxy), `openai/<model>` stays on Chat Completions, which may be all it serves.
+    So do OpenAI's audio models, such as `openai/gpt-audio`.
+  - The Responses API takes no `seed`, `stop_sequences`, `logit_bias`,
+    `presence_penalty` or `frequency_penalty`: a request leaves them out.
+
+  `codex/<model>` selects a Codex-authenticated Responses model on Python 3.11+ through
+  the optional `kedi[codex-model]` extra. Run `codex login` before using this model family:
 
   ```kedi
   > adapter: pydantic
@@ -3224,7 +3238,8 @@ This language rename does not change the Python `system=` configuration API.
   optional positive input-token count; omit it to use that integration's native
   default. Native compaction requires history to be enabled. The supported paths are:
 
-  - Pydantic AI with `OpenAIResponsesModel`, through `OpenAICompaction`;
+  - Pydantic AI with `OpenAIResponsesModel` (an `openai/<model>` ID), through
+    `OpenAICompaction`;
   - Pydantic AI with `AnthropicModel`, through `AnthropicCompaction`;
   - LangChain with an OpenAI chat model, through OpenAI
     `context_management`;
@@ -3367,8 +3382,8 @@ This language rename does not change the Python `system=` configuration API.
   | Adapter | Settings |
   |---|---|
   | Kedi (every adapter) | `context_limit`, `early_fields`, `media_limit`, `realtime`, `request_retries`, `tool_reason`, `voice` |
-  | Pydantic AI | `decision_boolean_threshold`, `decision_tool_call_threshold`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_tokens`, `parallel_tool_calls`, `presence_penalty`, `response_cache`, `response_cache_ttl`, `seed`, `service_tier`, `stop_sequences`, `temperature`, `thinking`, `timeout`, `tool_choice`, `top_p` |
-  | LangChain | `api_key`, `base_url`, `callbacks`, `configurable_fields`, `configurable_prefix`, `decision_boolean_threshold`, `decision_tool_call_threshold`, `disable_streaming`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_retries`, `max_tokens`, `metadata`, `model_kwargs`, `organization`, `parallel_tool_calls`, `presence_penalty`, `rate_limiter`, `reasoning`, `reasoning_effort`, `response_cache`, `response_cache_ttl`, `seed`, `stop`, `stop_sequences`, `stream_usage`, `streaming`, `tags`, `temperature`, `timeout`, `tool_choice`, `top_p` |
+  | Pydantic AI | `decision_boolean_threshold`, `decision_tool_call_threshold`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_tokens`, `parallel_tool_calls`, `presence_penalty`, `response_cache`, `response_cache_ttl`, `seed`, `service_tier`, `stop_sequences`, `store`, `temperature`, `thinking`, `timeout`, `tool_choice`, `top_p` |
+  | LangChain | `api_key`, `base_url`, `callbacks`, `configurable_fields`, `configurable_prefix`, `decision_boolean_threshold`, `decision_tool_call_threshold`, `disable_streaming`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_retries`, `max_tokens`, `metadata`, `model_kwargs`, `organization`, `parallel_tool_calls`, `presence_penalty`, `rate_limiter`, `reasoning`, `reasoning_effort`, `response_cache`, `response_cache_ttl`, `seed`, `stop`, `stop_sequences`, `store`, `stream_usage`, `streaming`, `tags`, `temperature`, `timeout`, `tool_choice`, `top_p` |
   | Claude | `allowed_tools`, `cwd`, `disallowed_tools`, `env`, `fallback_model`, `max_budget_usd`, `max_turns`, `permission_mode`, `tools` |
   | Codex | `approval_policy`, `config`, `cwd`, `model_provider`, `personality`, `sandbox`, `service_tier`, `summary`, `timeout` |
   | ACP | `cwd`, `env`, `timeout` |
