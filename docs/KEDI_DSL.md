@@ -3486,8 +3486,9 @@ This language rename does not change the Python `system=` configuration API.
   since no later cell can await it. A call the cell never awaited that is still
   running when the cell ends is cancelled, and the cell fails. Calls gathered this way overlap on every adapter: a synchronous tool
   body runs in a worker thread, so it does not block the others, while tools
-  marked sequential still run one at a time. A sandbox error about a coroutine adds the `await` hint and names the
-  tools that already ran in that snippet. The sandbox preserves Kedi argument validation, approval,
+  marked sequential still run one at a time. A sandbox error about a coroutine adds the `await` hint. The error of
+  a snippet that fails names the calls that already ran in it, with their
+  arguments, and those that were cancelled while they ran. The sandbox preserves Kedi argument validation, approval,
   required-tool tracking, tool telemetry, sequential constraints, and local
   MCP lifecycle behavior. Nested tool outputs remain outside model history
   while code filters or aggregates them. Only the final `execute_code` result
@@ -4036,8 +4037,10 @@ Delivery does not imply a successful response or model comprehension.
 
 Models use `send_subagent_input(task_id, message, interrupt=False)` for their own
 direct children, and children use `send_parent_message(message)` to report to
-their direct parent. Routing and sender identity are runtime-owned. A parent
-model receives updates at its next input boundary. Its `wait_subagent` tool may
+their direct parent. Routing and sender identity are runtime-owned: the text a
+model reads begins with who sent it, the parent agent (whose message is part of
+the child's task) or a subagent. A parent model receives updates at its next
+input boundary. Its `wait_subagent` tool may
 wake with `status="running"` and `input_available=true`; this is not a final child
 result. Native `> await` and Python `job.wait()` remain terminal-only waits.
 A Python owner can explicitly await `agents.receive_messages()` without an
