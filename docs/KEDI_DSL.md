@@ -5044,7 +5044,8 @@ does not change the descriptor's stable identity.
   Approval stays with Kedi: every tool such a capability brings or adds asks
   through `> approval:`, a capability is never asked to answer an approval
   request, and a tool the model provider runs itself (web search, say) needs
-  `> approval: allow`. `tool_attempt_limit` refuses a capability with tools,
+  `> approval: allow`; under another policy its local tool is offered and asked
+  about, and a call without one fails. `tool_attempt_limit` refuses a capability with tools,
   whose attempts Kedi cannot count.
 
 The descriptor uses the same adapter support checks as Kedi source. Being
