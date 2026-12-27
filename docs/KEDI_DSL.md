@@ -5041,6 +5041,11 @@ does not change the descriptor's stable identity.
 - Native framework `capabilities=` forwarding through `configure` and `context`
   remains native. It is not reinterpreted as this portable descriptor API;
   `query` uses `env` and `> use:` rather than a new constructor parameter.
+  Approval stays with Kedi: every tool such a capability brings or adds asks
+  through `> approval:`, a capability is never asked to answer an approval
+  request, and a tool the model provider runs itself (web search, say) needs
+  `> approval: allow`. `tool_attempt_limit` refuses a capability with tools,
+  whose attempts Kedi cannot count.
 
 The descriptor uses the same adapter support checks as Kedi source. Being
 importable does not make an unsupported adapter accept capability composition.
