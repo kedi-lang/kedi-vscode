@@ -2,6 +2,15 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.7] - 2026-12-27
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.7: `kedi.Capability.wrap` uses ready-made Pydantic AI
+  capabilities and LangChain middleware; `> approval:` holds the tools of Pydantic AI capabilities;
+  `openai/<model>` uses OpenAI's Responses API and stores nothing unless `store: true`; programs
+  whose jobs waited for each other no longer hang.
+
 ## [3.3.6] - 2026-12-23
 
 ### Changed
