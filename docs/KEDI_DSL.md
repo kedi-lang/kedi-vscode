@@ -2621,7 +2621,8 @@ parent reveals its nested deferred catalog entries only after native activation;
 each nested capability must then be loaded separately. A shared nested capability
 is reachable through any activated parent or an explicit direct use, and is
 registered once. Parent and child loads in the same model response do not bypass
-the confirmation boundary.
+the confirmation boundary. A framework object wrapped with
+[`kedi.Capability.wrap`](#python-capability-definitions) cannot be deferred.
 After an instruction reset, reusing one parent restores a shared child's guidance
 only through that parent's activated path, independently of declaration order.
 Deferred subagent targets follow the same activation rule. Shared delegation,
@@ -5038,6 +5039,21 @@ does not change the descriptor's stable identity.
 - Input collections and mutable schema/MCP data are snapshotted; executable
   tool identity is preserved. Shared definitions do not own mutable run state.
   Exported profiles retain private Python capability dependencies across imports.
+- `kedi.Capability.wrap(name=…, pydantic=…, langchain=…)` makes a descriptor of a
+  ready-made framework object: a Pydantic AI capability, a LangChain middleware, or
+  one of each. `> use: name` applies it wherever a capability can be used, and the
+  agent in use takes its own side. `wrap` takes nothing else; put the result inside
+  another capability to add guidance, approval or hooks.
+  - Its tools pass `> approval:`, `> hooks:` and CodeMode as any other tool,
+    with the policy of the capability around it first. A tool the model provider
+    runs itself needs `> approval: allow`. `tool_attempt_limit` refuses an object
+    with tools.
+  - Kedi alone decides about approval: an object that only asks for it, such as
+    `HumanInTheLoopMiddleware`, is refused.
+  - An agent without a side for it fails before the first request, and so does a
+    wrapped object inside a capability with `> defer: true`.
+  - The object is the program's own and is shared by its runs: Kedi neither copies it
+    nor stores it, so a session that uses one cannot be saved.
 - Native framework `capabilities=` forwarding through `configure` and `context`
   remains native. It is not reinterpreted as this portable descriptor API;
   `query` uses `env` and `> use:` rather than a new constructor parameter.
