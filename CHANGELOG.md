@@ -2,6 +2,13 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.8] - 2026-12-27
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.8: Kedi no longer turns OpenAI's storage off. OpenAI stores
+  what its Responses API answers by default; `store: false` in `> settings:` turns that off.
+
 ## [3.3.7] - 2026-12-27
 
 ### Changed

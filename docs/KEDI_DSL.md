@@ -2777,8 +2777,8 @@ This language rename does not change the Python `system=` configuration API.
   uses OpenAI's Responses API, the one where its newer models take tools while they
   reason; Kedi asks for a typed answer through a tool call too.
 
-  - OpenAI stores what the Responses API answers unless a request says otherwise. For a
-    model named by its ID, Kedi says so; `store: true` in `> settings:` lets OpenAI store.
+  - OpenAI stores what the Responses API answers by default. `store: false` in
+    `> settings:` turns that off.
   - `openai-chat/<model>` uses Chat Completions and `openai-responses/<model>` the
     Responses API, on any server.
   - Where `OPENAI_BASE_URL` names another server with OpenAI's API (vLLM, Ollama, a
