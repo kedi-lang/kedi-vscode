@@ -5360,7 +5360,8 @@ out, the original validation error ends the run. When the rejected response also
 called business tools, those calls still run first on both adapters, and the
 correction follows with their results. A tool that returns an empty list reaches
 the model as the text `[]` on both adapters; the program and hooks still see the
-native value.
+native value. The Codex harness sends the feedback in another turn of its thread,
+at most `output_retries` times (`CodexAdapter(output_retries=1)` is the default).
 
 Exact history archival is opt-in and requires an active artifact manager/policy:
 
