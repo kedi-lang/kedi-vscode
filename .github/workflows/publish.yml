@@ -1,5 +1,6 @@
 # Publishes the extension to the Visual Studio Marketplace and Open VSX when a v<version> tag
-# is pushed. Both registries receive the same packaged VSIX.
+# is pushed. Both registries receive the same packaged VSIX. When one of them refused it, run the
+# workflow again by hand with the tag: a registry that has the version skips it.
 # Marketplace: trusted publishing; the kedi-lang publisher trusts this workflow
 # (kedi-lang/kedi-vscode, publish.yml), so no token is stored.
 # Open VSX: the kedi-lang namespace token in the OVSX_PAT repository secret.
@@ -8,6 +9,11 @@ name: Publish
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The existing tag to publish again, such as v3.3.9
+        required: true
 
 permissions:
   contents: read
@@ -15,11 +21,15 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
     permissions:
       contents: read
       id-token: write
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -27,8 +37,8 @@ jobs:
       - name: Check the tag matches the package version
         run: |
           version="$(node -p 'require("./package.json").version')"
-          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match package.json version $version"
             exit 1
           fi
       - run: npm ci
@@ -37,8 +47,8 @@ jobs:
       - name: Package the extension
         run: npx vsce package --out kedi.vsix
       - name: Publish to the Visual Studio Marketplace
-        run: npx vsce publish --oidc --packagePath kedi.vsix
+        run: npx vsce publish --oidc --skip-duplicate --packagePath kedi.vsix
       - name: Publish to Open VSX
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx --yes ovsx@1.4.0 publish --packagePath kedi.vsix
+        run: npx --yes ovsx@1.4.0 publish --skip-duplicate --packagePath kedi.vsix
