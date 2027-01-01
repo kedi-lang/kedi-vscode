@@ -3380,11 +3380,17 @@ This language rename does not change the Python `system=` configuration API.
   tools remain part of the agent behavior. Non-interactive Claude runs default
   to `permission_mode: acceptEdits`, allowing those built-in file tools to
   complete; set `permission_mode` explicitly to override it. Set `tools`
-  explicitly if you want a narrower Claude tool surface. Codex exposes its
-  harness tools through its own `sandbox`, `approval_policy`, and `cwd`
-  settings; its default sandbox is `workspace-write` so read/write harness tools
-  are eligible unless narrowed by settings. Unknown setting names are parser/LSP
-  errors.
+  explicitly if you want a narrower Claude tool surface. Claude Code reads
+  nothing of its own unless the program names it. Its settings files (with their
+  hooks, plugins, MCP servers and logins), skills, agents, `CLAUDE.md` and
+  `AGENTS.md` come with ``setting_sources: `["user", "project", "local"]` ``, or
+  the ones of these you want; its memory of the directory comes with
+  ``env: `{"CLAUDE_CODE_DISABLE_AUTO_MEMORY": "0"}` ``, and the connectors of a
+  claude.ai account with ``env: `{"ENABLE_CLAUDEAI_MCP_SERVERS": "true"}` ``.
+  Codex exposes its harness tools through its own `sandbox`, `approval_policy`,
+  and `cwd` settings; its default sandbox is `workspace-write` so read/write
+  harness tools are eligible unless narrowed by settings. Unknown setting names
+  are parser/LSP errors.
 
   Accepted setting names per adapter (from `kedi.agent_profile.settings`):
 
@@ -3393,7 +3399,7 @@ This language rename does not change the Python `system=` configuration API.
   | Kedi (every adapter) | `context_limit`, `early_fields`, `media_limit`, `realtime`, `request_retries`, `tool_reason`, `voice` |
   | Pydantic AI | `decision_boolean_threshold`, `decision_tool_call_threshold`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_tokens`, `parallel_tool_calls`, `presence_penalty`, `response_cache`, `response_cache_ttl`, `seed`, `service_tier`, `stop_sequences`, `store`, `temperature`, `thinking`, `timeout`, `tool_choice`, `top_p` |
   | LangChain | `api_key`, `base_url`, `callbacks`, `configurable_fields`, `configurable_prefix`, `decision_boolean_threshold`, `decision_tool_call_threshold`, `disable_streaming`, `extra_body`, `extra_headers`, `frequency_penalty`, `logit_bias`, `max_retries`, `max_tokens`, `metadata`, `model_kwargs`, `organization`, `parallel_tool_calls`, `presence_penalty`, `rate_limiter`, `reasoning`, `reasoning_effort`, `response_cache`, `response_cache_ttl`, `seed`, `stop`, `stop_sequences`, `store`, `stream_usage`, `streaming`, `tags`, `temperature`, `timeout`, `tool_choice`, `top_p` |
-  | Claude | `allowed_tools`, `cwd`, `disallowed_tools`, `env`, `fallback_model`, `max_budget_usd`, `max_turns`, `permission_mode`, `tools` |
+  | Claude | `allowed_tools`, `cwd`, `disallowed_tools`, `env`, `fallback_model`, `max_budget_usd`, `max_turns`, `permission_mode`, `setting_sources`, `tools` |
   | Codex | `approval_policy`, `config`, `cwd`, `model_provider`, `personality`, `sandbox`, `service_tier`, `summary`, `timeout` |
   | ACP | `cwd`, `env`, `timeout` |
 
