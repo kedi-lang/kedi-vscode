@@ -3921,6 +3921,13 @@ The parent may delegate only to profiles named directly in its own body.
 Forward references are supported, while unknown profiles and cyclic profile
 graphs are rejected.
 
+A child profile that names neither `> model:` nor `> agent:` runs on its
+caller's model and agent, with the caller's `> effort:`, `> settings:` and
+`> fallback:`. An effort, a setting or a fallback of its own replaces the
+caller's. `tool_choice` is about the caller's own tools and stays with the
+caller. A child that names a model or an agent takes none of these, and neither
+does the child of an A2A agent.
+
 A child profile may declare a default structured result type with
 `> output: Type`. Kedi accepts the same native type expressions used by fields
 and procedure signatures, including generic and custom types. When
