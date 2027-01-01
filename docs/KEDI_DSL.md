@@ -3630,8 +3630,9 @@ This language rename does not change the Python `system=` configuration API.
     size, and the value under the artifact policy. A value under the artifact
     threshold is inline (`value`); a larger one is an artifact reference
     (`artifact`) that a later turn reads with the artifact tools; with
-    artifacts disabled the entry has no value. The conversation's stored turn
-    holds the same entries. Only these copies are artifacts: the capture holds
+    artifacts disabled the entry holds a value of up to 1 KB, and only the type
+    and size of a larger one. After a call to a `sensitive` tool an entry never
+    shows its value. The conversation's stored turn holds the same entries. Only these copies are artifacts: the capture holds
     the native value. Without history, the cell result is unchanged.
 
   Plain text calls (`[reply] << ...`) are unchanged. A `Stream[...]`, speech or
@@ -5392,7 +5393,10 @@ langchain_adapter = LangChainAdapter(
 ```
 
 This stores old, completed tool exchanges exactly and retains a bounded checkpoint
-with their artifact reference. It is not a semantic summarizer and does not add a
+with their artifact reference. The checkpoint names each archived call with how it
+ended, so the model does not make it again: arguments are shortened to 240
+characters, the newest 40 distinct calls keep them, and those of a `sensitive`
+call are left out. It is not a semantic summarizer and does not add a
 DSL compaction mode. User instructions, unresolved tool lifecycles, earlier
 checkpoints and the recent tail remain intact. Missing/disabled artifact storage
 or storage/quota errors leave history unchanged. Configure an appropriate retention
