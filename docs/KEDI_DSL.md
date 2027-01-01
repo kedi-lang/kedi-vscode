@@ -5436,14 +5436,16 @@ results, protected-barrier crossings, changed current request tails, and removal
 or mutation of pending/provider-required records before model I/O. Callback
 failures do not fall back to unprocessed history.
 
-Signed reasoning from OpenAI Responses, Gemini, Bedrock Converse and other
-providers is provider-required and pins its group. Anthropic thinking does not:
-a finished group whose replies carry it may be removed whole, though the callback
-can neither edit such a reply nor add one. In LangChain this covers ChatAnthropic
-replies, which name their provider. Anthropic binds each thinking block to every
-message before it, so after an accepted edit Kedi drops the Anthropic thinking
-from the first changed message on, the open tool turn included, and drops a reply
-left empty. The history archive does the same after its checkpoint.
+Signed reasoning from Gemini, Bedrock Converse and other providers is
+provider-required and pins its group. Anthropic thinking and OpenAI's encrypted
+reasoning do not: a finished group whose replies carry it may be removed whole,
+though the callback can neither edit such a reply nor add one. In LangChain this
+covers ChatAnthropic and ChatOpenAI replies, which name their provider. OpenAI's
+reasoning still pins the tool exchanges of the running cycle. Anthropic binds
+each thinking block to every message before it, so after an accepted edit Kedi
+drops the Anthropic thinking from the first changed message on, the open tool
+turn included, and drops a reply left empty. The history archive does the same
+after its checkpoint.
 
 Atomic groups represent user/assistant cycles, including their tool exchanges.
 In the running cycle, the prompt and each finished tool exchange are groups of
