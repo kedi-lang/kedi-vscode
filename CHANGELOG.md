@@ -2,6 +2,14 @@
 
 All notable changes to the Kedi VS Code extension are documented here.
 
+## [3.3.9] - 2027-01-02
+
+### Changed
+
+- The managed runtime installs Kedi 0.2.9: a conversation goes on when its tools, effort or settings
+  change, a subagent that names no model runs on its caller's, and Claude Code reads only what the
+  program names. Kedi has durable runs as a beta; they are started from the command line.
+
 ## [3.3.8] - 2026-12-27
 
 ### Changed
