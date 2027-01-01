@@ -3166,17 +3166,24 @@ This language rename does not change the Python `system=` configuration API.
   conversation execute their complete stateful transactions in source order;
   independent conversation sessions may still run concurrently.
 
-  History is partitioned by concrete adapter and compatible configuration lane.
-  Switching adapter, model, relevant settings, MCP configuration, or tool
-  contract starts a fresh native continuation lane rather than feeding an
-  incompatible checkpoint to the next call. Kedi does not translate private
-  provider messages across frameworks. Pydantic AI and LangChain replay their
-  complete portable message sequences, including tool calls and tool results.
-  Claude uses its native resumable session. Codex starts a non-ephemeral App
-  Server thread, resumes that thread for later calls, and deletes it when the
-  Kedi conversation closes or its configuration lane is replaced. Selecting
-  `enabled` with an adapter that does not advertise stateful-history support is
-  an LSP error and a runtime error.
+  A conversation goes on when its tools, MCP servers, effort, settings or
+  instructions change: a call after a `> use:` or an `> effort:` still knows the
+  calls before it. It belongs to an agent and a model, and to where the model
+  runs (`base_url`, `api_key`, `organization`, `model_provider`). Kedi carries no
+  messages from one model or agent to another: the first call on another one
+  knows nothing of the conversation, and Kedi warns about it.
+
+  Pydantic AI and LangChain replay their complete message sequences, including
+  tool calls and tool results. Reasoning that Anthropic binds to the tools and
+  the instructions is left out once those change. Claude Code resumes its native
+  session, and Codex the App Server thread that Kedi starts for the conversation
+  and deletes when it closes. Both keep the instructions they started with, so
+  changed instructions go in front of the request. Changed Codex settings go to
+  a fork of the thread. Two changes start the conversation over, with a warning:
+  the tools on Codex, which fixes them when a thread starts (outside code mode),
+  and the working directory on Claude Code, which keeps a session where it ran.
+  Selecting `enabled` with an adapter that does not advertise stateful-history
+  support is an LSP error and a runtime error.
 
   Kedi also assigns each adapter lane an opaque, stable cache identity. OpenAI
   integrations use it as the prompt-cache key and may reuse the previous
@@ -3920,6 +3927,13 @@ profiles as direct children:
 The parent may delegate only to profiles named directly in its own body.
 Forward references are supported, while unknown profiles and cyclic profile
 graphs are rejected.
+
+A child profile that names neither `> model:` nor `> agent:` runs on its
+caller's model and agent, with the caller's `> effort:`, `> settings:` and
+`> fallback:`. An effort, a setting or a fallback of its own replaces the
+caller's. `tool_choice` is about the caller's own tools and stays with the
+caller. A child that names a model or an agent takes none of these, and neither
+does the child of an A2A agent.
 
 A child profile may declare a default structured result type with
 `> output: Type`. Kedi accepts the same native type expressions used by fields
@@ -5125,11 +5139,13 @@ expose:
   stay in the adapter conversation scope. They are not inserted into prompts,
   request diagnostics, or telemetry attributes.
 
-Changing adapter, model, incompatible settings, MCP configuration, or the
-semantic tool contract starts a compatible continuation lane. Adapter authors
-should test successful commit, failure and cancellation rollback, early close,
-tool-call causality, cleanup replacement, and cache-epoch rotation before
-enabling the corresponding capability flags.
+Changing the adapter, the model or where it runs starts another continuation
+lane. Within a lane a turn can come with other tools, MCP servers, effort,
+settings and instructions than the one before it; `tools_changed` of the
+adapter conversation says that the tools did. Adapter authors should test
+successful commit, failure and cancellation rollback, early close, tool-call
+causality, cleanup replacement, and cache-epoch rotation before enabling the
+corresponding capability flags.
 
 ### `@kedi.bind`
 
@@ -5344,7 +5360,8 @@ out, the original validation error ends the run. When the rejected response also
 called business tools, those calls still run first on both adapters, and the
 correction follows with their results. A tool that returns an empty list reaches
 the model as the text `[]` on both adapters; the program and hooks still see the
-native value.
+native value. The Codex harness sends the feedback in another turn of its thread,
+at most `output_retries` times (`CodexAdapter(output_retries=1)` is the default).
 
 Exact history archival is opt-in and requires an active artifact manager/policy:
 
@@ -5429,14 +5446,16 @@ results, protected-barrier crossings, changed current request tails, and removal
 or mutation of pending/provider-required records before model I/O. Callback
 failures do not fall back to unprocessed history.
 
-Signed reasoning from OpenAI Responses, Gemini, Bedrock Converse and other
-providers is provider-required and pins its group. Anthropic thinking does not:
-a finished group whose replies carry it may be removed whole, though the callback
-can neither edit such a reply nor add one. In LangChain this covers ChatAnthropic
-replies, which name their provider. Anthropic binds each thinking block to every
-message before it, so after an accepted edit Kedi drops the Anthropic thinking
-from the first changed message on, the open tool turn included, and drops a reply
-left empty. The history archive does the same after its checkpoint.
+Signed reasoning from Gemini, Bedrock Converse and other providers is
+provider-required and pins its group. Anthropic thinking and OpenAI's encrypted
+reasoning do not: a finished group whose replies carry it may be removed whole,
+though the callback can neither edit such a reply nor add one. In LangChain this
+covers ChatAnthropic and ChatOpenAI replies, which name their provider. OpenAI's
+reasoning still pins the tool exchanges of the running cycle. Anthropic binds
+each thinking block to every message before it, so after an accepted edit Kedi
+drops the Anthropic thinking from the first changed message on, the open tool
+turn included, and drops a reply left empty. The history archive does the same
+after its checkpoint.
 
 Atomic groups represent user/assistant cycles, including their tool exchanges.
 In the running cycle, the prompt and each finished tool exchange are groups of
