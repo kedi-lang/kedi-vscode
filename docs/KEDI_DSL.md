@@ -3166,17 +3166,24 @@ This language rename does not change the Python `system=` configuration API.
   conversation execute their complete stateful transactions in source order;
   independent conversation sessions may still run concurrently.
 
-  History is partitioned by concrete adapter and compatible configuration lane.
-  Switching adapter, model, relevant settings, MCP configuration, or tool
-  contract starts a fresh native continuation lane rather than feeding an
-  incompatible checkpoint to the next call. Kedi does not translate private
-  provider messages across frameworks. Pydantic AI and LangChain replay their
-  complete portable message sequences, including tool calls and tool results.
-  Claude uses its native resumable session. Codex starts a non-ephemeral App
-  Server thread, resumes that thread for later calls, and deletes it when the
-  Kedi conversation closes or its configuration lane is replaced. Selecting
-  `enabled` with an adapter that does not advertise stateful-history support is
-  an LSP error and a runtime error.
+  A conversation goes on when its tools, MCP servers, effort, settings or
+  instructions change: a call after a `> use:` or an `> effort:` still knows the
+  calls before it. It belongs to an agent and a model, and to where the model
+  runs (`base_url`, `api_key`, `organization`, `model_provider`). Kedi carries no
+  messages from one model or agent to another: the first call on another one
+  knows nothing of the conversation, and Kedi warns about it.
+
+  Pydantic AI and LangChain replay their complete message sequences, including
+  tool calls and tool results. Reasoning that Anthropic binds to the tools and
+  the instructions is left out once those change. Claude Code resumes its native
+  session, and Codex the App Server thread that Kedi starts for the conversation
+  and deletes when it closes. Both keep the instructions they started with, so
+  changed instructions go in front of the request. Changed Codex settings go to
+  a fork of the thread. Two changes start the conversation over, with a warning:
+  the tools on Codex, which fixes them when a thread starts (outside code mode),
+  and the working directory on Claude Code, which keeps a session where it ran.
+  Selecting `enabled` with an adapter that does not advertise stateful-history
+  support is an LSP error and a runtime error.
 
   Kedi also assigns each adapter lane an opaque, stable cache identity. OpenAI
   integrations use it as the prompt-cache key and may reuse the previous
@@ -5132,11 +5139,13 @@ expose:
   stay in the adapter conversation scope. They are not inserted into prompts,
   request diagnostics, or telemetry attributes.
 
-Changing adapter, model, incompatible settings, MCP configuration, or the
-semantic tool contract starts a compatible continuation lane. Adapter authors
-should test successful commit, failure and cancellation rollback, early close,
-tool-call causality, cleanup replacement, and cache-epoch rotation before
-enabling the corresponding capability flags.
+Changing the adapter, the model or where it runs starts another continuation
+lane. Within a lane a turn can come with other tools, MCP servers, effort,
+settings and instructions than the one before it; `tools_changed` of the
+adapter conversation says that the tools did. Adapter authors should test
+successful commit, failure and cancellation rollback, early close, tool-call
+causality, cleanup replacement, and cache-epoch rotation before enabling the
+corresponding capability flags.
 
 ### `@kedi.bind`
 
