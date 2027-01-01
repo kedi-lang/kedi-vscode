@@ -6592,6 +6592,29 @@ Every `kedi` flag and subcommand is listed in the
 `KEDI_*` variable in the
 [environment variable reference](https://docs.kedi-lang.org/reference/environment-variables/).
 
+## Durable Runs
+
+`kedi program.kedi --durable` records each finished step of a run in a journal on disk: model
+requests, tool calls and the program's Python. A run that stopped continues under its name, and
+finished steps are read back, not done again. Without `--run-id` Kedi makes the name, and says it:
+
+```bash
+kedi program.kedi --durable --run-id report-monday
+kedi durable --list
+```
+
+- The prelude runs on every start, and its data stays what it was at the first one. Keep effects
+  (send, write, delete) in a tool or a Python line: a prelude line that opens a file for writing
+  stops the run.
+- A value that is used up (a generator, a queue, a file read bit by bit) cannot be in the prelude.
+- A tool or Python the run died in runs again with a warning; `--interrupted-tools ask` asks first.
+  A tool that only reads (`risk: read_only`) never asks.
+- A program that was edited stops the run. `--lenient` goes on with it, and asks before finished
+  steps run again; `--go-back` lets them.
+- It needs `kedi[durable]`, on Linux or macOS. See
+  [Durable Runs](https://docs.kedi-lang.org/runtime/durable-runs/), also for what it does not
+  cover yet.
+
 ## Command-Line Parse Helpers
 
 Use `-c` to run Kedi source from the command line and `-p` / `--parse` to parse
