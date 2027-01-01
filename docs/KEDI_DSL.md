@@ -2757,7 +2757,7 @@ This language rename does not change the Python `system=` configuration API.
   `native_approvals`, `native_approval_handler`, `subagents`,
   `background_subagents`, `artifacts`, `native_artifacts`,
   `stateful_history`, `history_replay`, `history_processing`, `native_compaction`,
-  `request_budget`, `tool_attempt_budget`, `hooks`, and:
+  `request_budget`, `tool_attempt_budget`, `input_token_budget`, `hooks`, and:
 
   | Requirement | Meaning | Adapters that provide it |
   |---|---|---|
@@ -3816,6 +3816,7 @@ composition, admission, and native fallback integration.
 > budget:
     request_limit: 10
     tool_attempt_limit: 20
+    input_token_limit: 500000
 ```
 
 Each field is optional, but at least one is required. Values are nonnegative
@@ -3834,6 +3835,25 @@ Kedi disables them on every model it builds from an ID (`> model:`,
 `> fallback:`); a native model passed in from Python needs `max_retries=0`.
 CodeMode control calls do not count as application tool attempts; each nested
 application body and each of its retries counts once on both framework adapters.
+
+`input_token_limit` bounds the input tokens that the requests read, without those the
+provider had cached. What a request reads is known once it was answered: requests go out
+while tokens are left, and the one that crosses the limit is the last. A failed request
+counts nothing. Where a provider does not say how many tokens a request read, the next
+request is refused. Pydantic AI and LangChain keep this limit; another adapter refuses it.
+
+#### Ceilings without a budget
+
+A program without a `> budget:` has ceilings of Kedi's own. They stop a call that never
+ends, and each call has them for itself: a loop over a thousand rows makes a thousand
+requests.
+
+- One `<<` or `>>` may make 128 model requests and read 1,000,000 uncached input tokens,
+  with all that its tools ask.
+- One run of an agent may make 50 of these requests.
+
+A `request_limit` or an `input_token_limit` that is in force, higher or lower, stands in
+for the ceilings of its kind.
 
 #### Request size ceiling
 
