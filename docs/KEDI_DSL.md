@@ -3816,7 +3816,9 @@ delivered output is never replayed or combined with another model's stream.
 
 Model changes preserve portable history and completed tool results, not stale
 provider-specific response IDs, server conversation IDs, or incompatible cache
-settings. History-processor continuation resets remain in effect. Incompatible
+settings. A model's reasoning stays with the provider that wrote it: on LangChain the next
+model goes on without it, and Kedi warns. The model that wrote it still gets it back when its
+turn comes again. History-processor continuation resets remain in effect. Incompatible
 server-owned state, output/tool/media contracts, or explicit model settings must
 fail rather than silently degrade requirements. Selection is invocation-local
 and does not change concurrent calls' primary models. See
