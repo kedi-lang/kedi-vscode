@@ -3867,9 +3867,14 @@ requests.
 - One `<<` or `>>` may make 128 model requests and read 1,000,000 uncached input tokens,
   with all that its tools ask.
 - One run of an agent may make 50 of these requests.
+- One run of a subagent, and one task of a program served with `kedi a2a serve`, may make
+  8 requests and 16 tool calls.
 
-A `request_limit` or an `input_token_limit` that is in force, higher or lower, stands in
-for the ceilings of its kind.
+A `request_limit`, a `tool_attempt_limit` or an `input_token_limit` that is in force, higher
+or lower, stands in for the ceilings of its kind. One in a subagent's own profile is in force
+for that subagent only: the `<<` that started it still counts its requests among its 128. A
+served program runs no top-level statement, so its budget belongs in the exported profile.
+The limits a Python host gives subagents (`SubagentUsageLimits`) hold next to a budget.
 
 #### Request size ceiling
 
